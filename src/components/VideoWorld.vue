@@ -5,20 +5,28 @@ const props = defineProps<{ msg: string, duration: number }>()
 const video = ref()
 const emit = defineEmits(['callback'])
 const handleBack = () => {
-  if (props.duration)
-    emit('callback', 1)
-  else video.value.play()
+  try {
+    if (props.duration)
+      emit('callback', 1)
+    else video.value.play()
+  } catch (error) {
+    console.log(error)
+  }
 }
 onMounted(() => {
   setTimeout(() => {
-    console.log(video.value)
-    video.value.play();
+    try {
+      console.log(video.value)
+      video.value.play();
+    } catch (error) {
+      console.log(error)
+    }
   }, 3000)
 })
 </script>
 
 <template>
-  <video ref="video" :src="msg" @click="handleBack" @ended="handleBack" controls></video>
+  <video ref="video" :src="msg" @ended="handleBack" controls autoplay></video>
 </template>
 
 <style scoped>

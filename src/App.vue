@@ -5,6 +5,7 @@ import ImageWorld from './components/ImageWorld.vue';
 import UrlWorld from './components/UrlWorld.vue';
 import logoImg from "./assets/logo.svg"
 import vueImg from "./assets/vue.svg"
+import viteImg from "./assets/vite.svg"
 import electronVite from "./assets/electron-vite.svg"
 import electronViteA from "./assets/electron-vite.animate.svg"
 const target = ref<any>()
@@ -21,8 +22,10 @@ onMounted(() => {
     if (i == 0)
       logo.value = vueImg;
     else if (i == 1)
-      logo.value = electronVite;
+      logo.value = viteImg;
     else if (i == 2)
+      logo.value = electronVite;
+    else if (i == 3)
       logo.value = electronViteA;
     i++;
   }, 2000)
@@ -30,7 +33,7 @@ onMounted(() => {
     target.value = list.value[2];
     loading.value = false;
     clearInterval(timer)
-  }, 8000)
+  }, 10000)
 
 })
 
