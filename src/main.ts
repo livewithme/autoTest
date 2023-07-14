@@ -1,5 +1,11 @@
-import { createApp } from 'vue'
+import { createApp, reactive, readonly } from 'vue'
 import './style.css'
 import App from './App.vue'
+import { store, key } from "./store/index"
 
-createApp(App).mount('#app').$nextTick(() => postMessage({ payload: 'removeLoading' }, '*'))
+const app = createApp(App)
+const eventBus = readonly(reactive({}))
+app.provide('eventBus', eventBus)
+app.use(store, key)
+
+app.mount('#app').$nextTick(() => postMessage({ payload: 'removeLoading' }, '*'))
