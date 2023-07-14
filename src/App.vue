@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue';
 import VideoWorld from './components/VideoWorld.vue';
 import ImageWorld from './components/ImageWorld.vue';
 import UrlWorld from './components/UrlWorld.vue';
-import logoImg from "./assets/logo.svg"
+import logoImg from "./assets/logo.png"
 import vueImg from "./assets/vue.svg"
 import viteImg from "./assets/vite.svg"
 import electronVite from "./assets/electron-vite.svg"

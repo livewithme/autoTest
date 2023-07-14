@@ -2,6 +2,10 @@
   "name": "magicplay",
   "private": true,
   "version": "1.0.0",
+  "author": {
+    "name": "wy"
+  },
+  "description": "electron magicplay",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc && vite build && electron-builder",
