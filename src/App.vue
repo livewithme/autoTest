@@ -3,19 +3,34 @@ import { ref, onMounted } from 'vue';
 import VideoWorld from './components/VideoWorld.vue';
 import ImageWorld from './components/ImageWorld.vue';
 import UrlWorld from './components/UrlWorld.vue';
-import logo from "./assets/logo.svg"
+import logoImg from "./assets/logo.svg"
+import vueImg from "./assets/vue.svg"
+import electronVite from "./assets/electron-vite.svg"
+import electronViteA from "./assets/electron-vite.animate.svg"
 const target = ref<any>()
 const loading = ref(true)
+const logo = ref(logoImg)
 const duration = ref(24)
 const callback = (n: number) => {
   console.log("=======>", n)
   target.value = list.value[n];
 }
 onMounted(() => {
+  let i = 0
+  let timer = setInterval(() => {
+    if (i == 0)
+      logo.value = vueImg;
+    else if (i == 1)
+      logo.value = electronVite;
+    else if (i == 2)
+      logo.value = electronViteA;
+    i++;
+  }, 2000)
   setTimeout(() => {
     target.value = list.value[2];
     loading.value = false;
-  }, 3000)
+    clearInterval(timer)
+  }, 8000)
 
 })
 
@@ -60,7 +75,7 @@ const list = ref([{
   height: 100%;
   left: 0;
   top: 0;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .logo:hover {
