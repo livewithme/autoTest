@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, inject } from 'vue';
+import { ref, onMounted, inject, provide } from 'vue';
 import VideoWorld from './components/VideoWorld.vue';
 import ImageWorld from './components/ImageWorld.vue';
 import UrlWorld from './components/UrlWorld.vue';
@@ -40,6 +40,10 @@ onMounted(() => {
     clearInterval(timer)
   }, 10000)
 
+})
+
+provide('test2Parent', () => {
+  console.log("clickkkkkkkkkk===========>")
 })
 
 const list = ref([{

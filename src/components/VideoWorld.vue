@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, inject } from 'vue'
 
 const props = defineProps<{ msg: string, duration: number }>()
 const video = ref()
+const test2Parent = inject<() => void>('test2Parent')
 const emit = defineEmits(['callback'])
 const handleBack = () => {
   try {
@@ -12,6 +13,7 @@ const handleBack = () => {
   } catch (error) {
     console.log(error)
   }
+  test2Parent?.()
 }
 onMounted(() => {
   setTimeout(() => {
