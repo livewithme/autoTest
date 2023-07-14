@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue';
 import VideoWorld from './components/VideoWorld.vue';
 import ImageWorld from './components/ImageWorld.vue';
 import UrlWorld from './components/UrlWorld.vue';
+import logo from "./assets/logo.svg"
 const target = ref<any>()
 const loading = ref(true)
 const duration = ref(24)
@@ -32,7 +33,7 @@ const list = ref([{
 
 <template>
   <div class="content">
-    <div v-if="loading" class="logo">loading</div>
+    <img v-if="loading" class="logo" :src="logo" />
     <VideoWorld v-if="target && target.type === 0" :msg="target.link" :duration="duration" @callback="callback" />
     <ImageWorld v-if="target && target.type === 1" :msg="target.link" :duration="duration" @callback="callback" />
     <UrlWorld v-if="target && target.type === 2" :msg="target.link" :duration="duration" @callback="callback" />
@@ -51,10 +52,15 @@ const list = ref([{
 
 .logo {
   height: 6em;
-  padding: 1.5em;
   will-change: filter;
   transition: filter 300ms;
   font-size: 80px;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  object-fit: cover;
 }
 
 .logo:hover {
