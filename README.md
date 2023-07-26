@@ -16,3 +16,13 @@ If the standalone TypeScript plugin doesn't feel fast enough to you, Volar has a
    1. Run `Extensions: Show Built-in Extensions` from VSCode's command palette
    2. Find `TypeScript and JavaScript Language Features`, right click and select `Disable (Workspace)`
 2. Reload the VSCode window by running `Developer: Reload Window` from the command palette.
+
+# Vue 3 + TypeScript + Vite + Electron
+
+> 可打包 mac os 以及 windows 平台应用 
+
+> 替换启动应用图标
+
+> 支持网页查看、视频播放、图片预览等等
+
+
