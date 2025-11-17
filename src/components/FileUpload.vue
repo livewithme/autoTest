@@ -113,8 +113,11 @@
                     : {}
                 "
               >
-                <!-- use auto-registered icon component provided by unplugin-icons + unplugin-vue-components -->
-                <i-heroicons-arrow-up-tray-20-solid class="text-neutral-600 dark:text-neutral-400 w-5 h-5" />
+                <Icon
+                  name="heroicons:arrow-up-tray-20-solid"
+                  class="text-neutral-600 dark:text-neutral-400"
+                  size="20"
+                />
               </Motion>
 
               <div
@@ -136,7 +139,6 @@ import { Motion } from "motion-v";
 import { ref } from "vue";
 import ClientOnly from "./ClientOnly.vue";
 // Note: icons will be auto-registered by unplugin-vue-components + IconsResolver
-
 
 interface FileUploadProps {
   class?: HTMLAttributes["class"];

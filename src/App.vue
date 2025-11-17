@@ -10,6 +10,7 @@ import Book from "@/components/Book/Book.vue";
 import BookHeader from "@/components/Book/BookHeader.vue";
 import BookTitle from "@/components/Book/BookTitle.vue";
 import BookDescription from "@/components/Book/BookDescription.vue";
+import Icon from "@/components/Icon.vue";
 import { ref, onMounted, onBeforeUnmount } from "vue";
 const value = ref(0);
 
@@ -67,9 +68,7 @@ onBeforeUnmount(() => {
       >
         <Book>
           <BookHeader>
-            <heroicons:book-open-solid
-              class="text-neutral-600 dark:text-neutral-400 w-5 h-5"
-            />
+            <Icon name="heroicons:book-open-solid" size="24" />
           </BookHeader>
           <BookTitle>
             <h1>The Book</h1>

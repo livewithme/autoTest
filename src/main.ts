@@ -1,6 +1,5 @@
 import { createApp, reactive, readonly } from "vue";
 import "./style.css";
-import "virtual:uno.css";
 import App from "./App.vue";
 import { store, key } from "./store/index";
 

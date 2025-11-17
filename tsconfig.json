@@ -29,8 +29,7 @@
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
-    "electron",
-    "auto-imports.d.ts"
+    "electron"
   ],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

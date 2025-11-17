@@ -20,6 +20,7 @@ declare module 'vue' {
     FileUpload: typeof import('./src/components/FileUpload.vue')['default']
     FileUploadGrid: typeof import('./src/components/FileUploadGrid.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
+    Icon: typeof import('./src/components/Icon.vue')['default']
     IHeroiconsArrowUpTray20Solid: typeof import('~icons/heroicons/arrow-up-tray20-solid')['default']
     ImageWorld: typeof import('./src/components/ImageWorld.vue')['default']
     InteractiveHoverButton: typeof import('./src/components/InteractiveHoverButton.vue')['default']
