@@ -7,6 +7,7 @@ export {}
 
 declare module 'vue' {
   export interface GlobalComponents {
+    AnimateCircularProgressBar: typeof import('./src/components/AnimateCircularProgressBar.vue')['default']
     ClientOnly: typeof import('./src/components/ClientOnly.vue')['default']
     FileUpload: typeof import('./src/components/FileUpload.vue')['default']
     FileUploadGrid: typeof import('./src/components/FileUploadGrid.vue')['default']
