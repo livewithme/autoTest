@@ -12,14 +12,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@iconify-json/logos": "^1.2.10",
-    "@iconify-json/mdi": "^1.2.3",
     "@types/web-bluetooth": "^0.0.21",
     "@vueuse/core": "^14.0.0",
     "motion-v": "^1.7.4",
     "vue": "^3.2.47"
   },
   "devDependencies": {
+    "@iconify/json": "^2.2.408",
+    "@iconify/tailwind4": "^1.1.0",
     "@tailwindcss/vite": "^4.1.17",
     "@vitejs/plugin-vue": "^4.1.0",
     "class-variance-authority": "^0.7.1",

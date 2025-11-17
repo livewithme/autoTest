@@ -113,11 +113,7 @@
                     : {}
                 "
               >
-                <Icon
-                  name="heroicons:arrow-up-tray-20-solid"
-                  class="text-neutral-600 dark:text-neutral-400"
-                  size="20"
-                />
+                <span class="icon-[heroicons--arrow-up-tray-20-solid]"></span>
               </Motion>
 
               <div

@@ -10,7 +10,6 @@ import Book from "@/components/Book/Book.vue";
 import BookHeader from "@/components/Book/BookHeader.vue";
 import BookTitle from "@/components/Book/BookTitle.vue";
 import BookDescription from "@/components/Book/BookDescription.vue";
-import Icon from "@/components/Icon.vue";
 import { ref, onMounted, onBeforeUnmount } from "vue";
 const value = ref(0);
 
@@ -88,17 +87,17 @@ onBeforeUnmount(() => {
     </div>
     <Dock class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-10">
       <DockIcon>
-        <Icon name="mdi:github" class="size-full" />
+        <span class="icon-[mdi--home] size-full" />
       </DockIcon>
       <DockSeparator />
       <DockIcon>
-        <Icon name="logos:google-drive" class="size-full" />
+        <span class="icon-[logos--google-drive] size-full" />
       </DockIcon>
       <DockIcon>
-        <Icon name="logos:notion-icon" class="size-full" />
+        <span class="icon-[logos--notion-icon] size-full" />
       </DockIcon>
       <DockIcon>
-        <Icon name="logos:whatsapp-icon" class="size-full" />
+        <span class="icon-[logos--whatsapp-icon] size-full" />
       </DockIcon>
     </Dock>
   </div>

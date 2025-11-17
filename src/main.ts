@@ -2,7 +2,6 @@ import { createApp, reactive, readonly } from "vue";
 import "./style.css";
 import App from "./App.vue";
 import { store, key } from "./store/index";
-
 const app = createApp(App);
 const eventBus = readonly(reactive({}));
 app.provide("eventBus", eventBus);
