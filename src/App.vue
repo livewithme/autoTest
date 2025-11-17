@@ -1,104 +1,55 @@
-<script setup lang="ts">
-import SnowfallBg from "@/components/SnowfallBg.vue";
-import InteractiveHoverButton from "@/components/InteractiveHoverButton.vue";
-import RippleButton from "@/components/RippleButton.vue";
-import ShimmerButton from "@/components/ShimmerButton.vue";
-import FileUpload from "@/components/FileUpload.vue";
-import FileUploadGrid from "@/components/FileUploadGrid.vue";
-import AnimatedCircularProgressBar from "@/components/AnimatedCircularProgressBar.vue";
-import Book from "@/components/Book/Book.vue";
-import BookHeader from "@/components/Book/BookHeader.vue";
-import BookTitle from "@/components/Book/BookTitle.vue";
-import BookDescription from "@/components/Book/BookDescription.vue";
-import { ref, onMounted, onBeforeUnmount } from "vue";
-const value = ref(0);
-
-function handleIncrement(prev: number) {
-  return prev === 100 ? 0 : prev + 10;
-}
-
-let interval: ReturnType<typeof setInterval>;
-
-onMounted(() => {
-  value.value = handleIncrement(value.value);
-  interval = setInterval(() => {
-    value.value = handleIncrement(value.value);
-  }, 2000);
-});
-
-onBeforeUnmount(() => {
-  if (interval) clearInterval(interval);
-});
-</script>
-
+<!-- src/App.vue -->
 <template>
-  <div class="relative h-screen w-screen overflow-hidden">
-    <SnowfallBg class="absolute h-full w-full" color="black" />
-    <div
-      class="absolute h-full w-full bg-transparent flex flex-row overflow-hidden"
-    >
-      <div
-        class="flex-1 flex h-full flex-col justify-center items-center gap-2 overflow-hidden"
-      >
-        <h1>Test</h1>
-        <InteractiveHoverButton text="转换" />
-        <RippleButton> Text </RippleButton>
-        <ShimmerButton
-          class="shadow-2xl h-12"
-          shimmer-color="white"
-          shimmer-size="2px"
-          shimmer-duration="1500ms"
-        >
-          <span
-            class="whitespace-pre-wrap text-center text-sm font-medium leading-none tracking-tight text-white lg:text-lg dark:from-white dark:to-slate-900/10"
-          >
-            Text Button
-          </span>
-        </ShimmerButton>
-        <AnimatedCircularProgressBar
-          class="w-20"
-          :max="100"
-          :min="0"
-          :value="value"
-        />
+  <!-- 最外层用 Tailwind 随便排个版 -->
+  <div class="min-h-screen bg-gray-50 text-gray-800">
+    <!-- 顶部栏 -->
+    <header class="shadow flex items-center justify-between px-6 py-4 bg-white">
+      <div class="flex items-center space-x-4">
+        <span class="icon-[mdi--home] w-6 h-6 text-blue-500" />
+        <span class="font-semibold">{{ $t("hello") }}</span>
       </div>
-      <div
-        class="flex-1 flex h-full flex-col items-center justify-center overflow-hidden dark:bg-black"
-      >
-        <Book size="sm">
-          <BookHeader>
-            <Icon name="heroicons:book-open-solid" size="24" />
-          </BookHeader>
-          <BookTitle>
-            <h1>The Book</h1>
-          </BookTitle>
-          <BookDescription>
-            <p>Hover me to animate!</p>
-          </BookDescription>
-        </Book>
-        <div class="space-y-6 p-8 dark:bg-black">
-          <FileUpload
-            class="rounded-lg border border-dashed border-neutral-200 dark:border-neutral-800"
-          >
-            <FileUploadGrid />
-          </FileUpload>
-        </div>
+
+      <div class="flex items-center space-x-3">
+        <!-- 语言切换 -->
+        <el-button size="small" @click="toggleLang">
+          {{ locale === "zh-CN" ? "English" : "中文" }}
+        </el-button>
+
+        <!-- Pinia 里的计数器 -->
+        <el-button type="primary" size="small">
+          Count: {{ app.version }}
+        </el-button>
       </div>
-    </div>
-    <Dock class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-99">
-      <DockIcon>
-        <span class="icon-[mdi--home] size-full" />
-      </DockIcon>
-      <DockSeparator />
-      <DockIcon>
-        <span class="icon-[logos--google-drive] size-full" />
-      </DockIcon>
-      <DockIcon>
-        <span class="icon-[logos--notion-icon] size-full" />
-      </DockIcon>
-      <DockIcon>
-        <span class="icon-[logos--whatsapp-icon] size-full" />
-      </DockIcon>
-    </Dock>
+    </header>
+
+    <!-- 路由导航 -->
+    <nav class="p-4 space-x-2">
+      <router-link to="/" class="el-button el-button--default"
+        >Home</router-link
+      >
+      <router-link to="/about" class="el-button el-button--default"
+        >About</router-link
+      >
+    </nav>
+
+    <!-- 页面主体 -->
+    <main class="p-6">
+      <router-view />
+    </main>
   </div>
 </template>
+
+<script setup lang="ts">
+import { useI18n } from "vue-i18n";
+import { useAppStore } from "@/stores/user";
+
+/* ====== i18n ====== */
+const { locale } = useI18n();
+function toggleLang() {
+  locale.value = locale.value === "zh-CN" ? "en-US" : "zh-CN";
+  localStorage.setItem("lang", locale.value);
+}
+
+/* ====== Pinia ====== */
+const app = useAppStore();
+</script>

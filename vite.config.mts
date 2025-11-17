@@ -8,6 +8,8 @@ import Components from "unplugin-vue-components/vite";
 import Icons from "unplugin-icons/vite";
 import IconsResolver from "unplugin-icons/resolver";
 import { fileURLToPath, URL } from "node:url";
+// Element Plus
+import ElementPlus from "unplugin-element-plus/vite"; // 仅自动引入样式
 
 export default defineConfig(({ command, mode }) => {
   return {
@@ -19,7 +21,8 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       vue(),
       AutoImport({
-        imports: ["vue", "vue-router", "pinia"],
+        imports: ["vue", "vue-router", "pinia", "vue-i18n"],
+        resolvers: [IconsResolver({ prefix: "i" })],
         dts: "src/types/auto-imports.d.ts", // 生成 TS 声明
       }),
 
@@ -35,6 +38,7 @@ export default defineConfig(({ command, mode }) => {
         dts: "src/types/components.d.ts", // 生成 TS 声明
       }),
       Icons({ compiler: "vue3", autoInstall: true }), // ← 让 unplugin-icons 处理 SVG
+      ElementPlus({ useSource: true }), // ④ 样式按需
       tailwindcss(),
       electron([
         {
