@@ -8,7 +8,15 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AnimateCircularProgressBar: typeof import('./src/components/AnimateCircularProgressBar.vue')['default']
+    AnimatedCircularProgressBar: typeof import('./src/components/AnimatedCircularProgressBar.vue')['default']
+    Book: typeof import('./src/components/Book/Book.vue')['default']
+    BookDescription: typeof import('./src/components/Book/BookDescription.vue')['default']
+    BookHeader: typeof import('./src/components/Book/BookHeader.vue')['default']
+    BookTitle: typeof import('./src/components/Book/BookTitle.vue')['default']
     ClientOnly: typeof import('./src/components/ClientOnly.vue')['default']
+    Dock: typeof import('./src/components/Dock/Dock.vue')['default']
+    DockIcon: typeof import('./src/components/Dock/DockIcon.vue')['default']
+    DockSeparator: typeof import('./src/components/Dock/DockSeparator.vue')['default']
     FileUpload: typeof import('./src/components/FileUpload.vue')['default']
     FileUploadGrid: typeof import('./src/components/FileUploadGrid.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
