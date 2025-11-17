@@ -65,7 +65,7 @@ onBeforeUnmount(() => {
       <div
         class="flex-1 flex h-full flex-col items-center justify-center overflow-hidden dark:bg-black"
       >
-        <Book>
+        <Book size="sm">
           <BookHeader>
             <Icon name="heroicons:book-open-solid" size="24" />
           </BookHeader>
@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-    <Dock class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-10">
+    <Dock class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-99">
       <DockIcon>
         <span class="icon-[mdi--home] size-full" />
       </DockIcon>
