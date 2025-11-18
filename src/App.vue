@@ -1,41 +1,37 @@
 <!-- src/App.vue -->
 <template>
   <!-- 最外层用 Tailwind 随便排个版 -->
-  <div class="min-h-screen bg-gray-50 text-gray-800">
-    <!-- 顶部栏 -->
-    <header class="shadow flex items-center justify-between px-6 py-4 bg-white">
-      <div class="flex items-center space-x-4">
-        <span class="icon-[mdi--home] w-6 h-6 text-blue-500" />
-        <span class="font-semibold">{{ $t("hello") }}</span>
-      </div>
-
-      <div class="flex items-center space-x-3">
-        <!-- 语言切换 -->
-        <el-button size="small" @click="toggleLang">
-          {{ locale === "zh-CN" ? "English" : "中文" }}
-        </el-button>
-
-        <!-- Pinia 里的计数器 -->
-        <el-button type="primary" size="small">
-          Count: {{ app.version }}
-        </el-button>
-      </div>
-    </header>
-
-    <!-- 路由导航 -->
-    <nav class="p-4 space-x-2">
-      <router-link to="/" class="el-button el-button--default"
-        >Home</router-link
-      >
-      <router-link to="/about" class="el-button el-button--default"
-        >About</router-link
-      >
-    </nav>
-
+  <div class="min-h-screen bg-gray-50 text-gray-800 overflow-hidden">
     <!-- 页面主体 -->
-    <main class="p-6">
+    <main>
       <router-view />
     </main>
+
+    <Dock class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-99">
+      <router-link to="/">
+        <DockIcon>
+          <span class="icon-[mdi--home-outline] size-full" />
+        </DockIcon>
+      </router-link>
+      <DockSeparator />
+      <router-link to="/png">
+        <DockIcon>
+          <span class="icon-[teenyicons--png-solid] size-full" />
+        </DockIcon>
+      </router-link>
+      <router-link to="/video">
+        <DockIcon>
+          <span
+            class="icon-[material-symbols--video-library-rounded] size-full"
+          />
+        </DockIcon>
+      </router-link>
+      <router-link to="/about">
+        <DockIcon>
+          <span class="icon-[material-symbols--settings] size-full" />
+        </DockIcon>
+      </router-link>
+    </Dock>
   </div>
 </template>
 

@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, inject, provide } from "vue";
-import VideoWorld from "./components/VideoWorld.vue";
-import ImageWorld from "./components/ImageWorld.vue";
-import UrlWorld from "./components/UrlWorld.vue";
-import logoImg from "./assets/logo.png";
-import vueImg from "./assets/vue.svg";
-import viteImg from "./assets/vite.svg";
-import electronVite from "./assets/electron-vite.svg";
-import electronViteA from "./assets/electron-vite.animate.svg";
-import { useStore } from "vuex";
-import { key } from "@/store/index";
+import VideoWorld from "@/components/VideoWorld.vue";
+import ImageWorld from "@/components/ImageWorld.vue";
+import UrlWorld from "@/components/UrlWorld.vue";
+import logoImg from "@/assets/logo.png";
+import vueImg from "@/assets/vue.svg";
+import viteImg from "@/assets/vite.svg";
+import electronVite from "@/assets/electron-vite.svg";
+import electronViteA from "@/assets/electron-vite.animate.svg";
+import { useAppStore } from "@/stores/user";
 const target = ref<any>();
 const loading = ref(true);
 const logo = ref(logoImg);
@@ -18,10 +17,10 @@ const callback = (n: number) => {
   console.log("=======>", n);
   target.value = list.value[n];
 };
-const store = useStore(key);
 onMounted(() => {
   const eventBus = inject("eventBus");
-  console.log(store.state.version, eventBus);
+  const appStore = useAppStore();
+  console.log(appStore.version, eventBus);
   let i = 0;
   let timer = setInterval(() => {
     if (i == 0) logo.value = vueImg;

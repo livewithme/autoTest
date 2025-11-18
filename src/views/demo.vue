@@ -1,36 +1,3 @@
-<script setup lang="ts">
-import SnowfallBg from "@/components/SnowfallBg.vue";
-import InteractiveHoverButton from "@/components/InteractiveHoverButton.vue";
-import RippleButton from "@/components/RippleButton.vue";
-import ShimmerButton from "@/components/ShimmerButton.vue";
-import FileUpload from "@/components/FileUpload.vue";
-import FileUploadGrid from "@/components/FileUploadGrid.vue";
-import AnimatedCircularProgressBar from "@/components/AnimatedCircularProgressBar.vue";
-import Book from "@/components/Book/Book.vue";
-import BookHeader from "@/components/Book/BookHeader.vue";
-import BookTitle from "@/components/Book/BookTitle.vue";
-import BookDescription from "@/components/Book/BookDescription.vue";
-import { ref, onMounted, onBeforeUnmount } from "vue";
-const value = ref(0);
-
-function handleIncrement(prev: number) {
-  return prev === 100 ? 0 : prev + 10;
-}
-
-let interval: ReturnType<typeof setInterval>;
-
-onMounted(() => {
-  value.value = handleIncrement(value.value);
-  interval = setInterval(() => {
-    value.value = handleIncrement(value.value);
-  }, 2000);
-});
-
-onBeforeUnmount(() => {
-  if (interval) clearInterval(interval);
-});
-</script>
-
 <template>
   <div class="relative h-screen w-screen overflow-hidden">
     <SnowfallBg class="absolute h-full w-full" color="black" />
@@ -102,3 +69,35 @@ onBeforeUnmount(() => {
     </Dock>
   </div>
 </template>
+<script setup lang="ts">
+import SnowfallBg from "@/components/SnowfallBg.vue";
+import InteractiveHoverButton from "@/components/InteractiveHoverButton.vue";
+import RippleButton from "@/components/RippleButton.vue";
+import ShimmerButton from "@/components/ShimmerButton.vue";
+import FileUpload from "@/components/FileUpload.vue";
+import FileUploadGrid from "@/components/FileUploadGrid.vue";
+import AnimatedCircularProgressBar from "@/components/AnimatedCircularProgressBar.vue";
+import Book from "@/components/Book/Book.vue";
+import BookHeader from "@/components/Book/BookHeader.vue";
+import BookTitle from "@/components/Book/BookTitle.vue";
+import BookDescription from "@/components/Book/BookDescription.vue";
+import { ref, onMounted, onBeforeUnmount } from "vue";
+const value = ref(0);
+
+function handleIncrement(prev: number) {
+  return prev === 100 ? 0 : prev + 10;
+}
+
+let interval: ReturnType<typeof setInterval>;
+
+onMounted(() => {
+  value.value = handleIncrement(value.value);
+  interval = setInterval(() => {
+    value.value = handleIncrement(value.value);
+  }, 2000);
+});
+
+onBeforeUnmount(() => {
+  if (interval) clearInterval(interval);
+});
+</script>

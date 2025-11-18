@@ -2,7 +2,7 @@
   <div
     :class="
       cn(
-        'flex shrink-0 scale-105 flex-wrap items-center justify-center gap-px bg-gray-100 dark:bg-neutral-900',
+        'absolute w-full h-full flex shrink-0 scale-105 flex-wrap items-center justify-center gap-px bg-gray-100 dark:bg-neutral-900',
         $props.class
       )
     "

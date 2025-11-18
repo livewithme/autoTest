@@ -4,10 +4,15 @@ import App from "./App.vue";
 import pinia from "./stores/index";
 import i18n from "./locales";
 import router from "./router";
+import ElementPlus from "element-plus";
 import "element-plus/dist/index.css"; // ① 基础样式（已按需可省）
+import VueCropper from "vue-cropper";
+import "vue-cropper/dist/index.css";
 const app = createApp(App);
 const eventBus = readonly(reactive({}));
 app.provide("eventBus", eventBus);
+app.use(ElementPlus); // ③ 挂载 Element Plus
+app.use(VueCropper); // 注册图片裁剪组件
 app.use(pinia); // ← 挂载 Pinia
 app.use(router); // ① 挂载路由
 app.use(i18n); // ② 挂载 i18n
