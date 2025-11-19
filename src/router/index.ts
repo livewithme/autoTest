@@ -10,7 +10,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/video",
     name: "welcome",
-    component: () => import("@/views/welcome.vue"),
+    component: () => import("@/views/Video.vue"),
   },
   {
     path: "/about",

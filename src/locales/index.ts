@@ -1,10 +1,14 @@
 import { createI18n } from "vue-i18n";
-import zh from "./zh-CN";
-import en from "./en-US";
-
+import zh from "./zh-cn.json";
+import en from "./en-us.json";
+import zhCn from "element-plus/dist/locale/zh-cn.mjs";
+import ene from "element-plus/dist/locale/en.mjs";
 const messages = {
-  "zh-CN": zh,
-  "en-US": en,
+  "zh-cn": {
+    ...zh,
+    ...zhCn,
+  },
+  "en-us": { ...en, ...ene },
 };
 
 export default createI18n({

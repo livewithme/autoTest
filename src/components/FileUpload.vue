@@ -31,7 +31,8 @@
         <p
           class="relative z-20 font-sans text-base font-bold text-neutral-700 dark:text-neutral-300"
         >
-          {{ $t("Upload file") }}
+          {{ $t("upload.files") }}
+          
         </p>
         <p
           class="relative z-20 mt-2 font-sans text-base font-normal text-neutral-400 dark:text-neutral-400"
