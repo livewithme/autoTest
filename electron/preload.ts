@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer } from "electron";
-
 export const api = {
   task: {
     list: () => ipcRenderer.invoke("task:list"),
@@ -16,6 +15,8 @@ export const api = {
     showOpenDialog: (opts: any) =>
       ipcRenderer.invoke("dialog:showOpenDialog", opts),
   },
+  readFile: (p: string) =>
+    ipcRenderer.invoke("fs:readFile", p) as Promise<ArrayBuffer>,
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;

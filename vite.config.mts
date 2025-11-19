@@ -13,9 +13,14 @@ import ElementPlus from "unplugin-element-plus/vite"; // 仅自动引入样式
 
 export default defineConfig(({ command, mode }) => {
   return {
+    optimizeDeps: {
+      exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"],
+    },
+    assetsInclude: ["**/*.wasm"], // 让 vite 把 wasm 当资源文件
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
+        "@ffmpeg/core": "/node_modules/@ffmpeg/core/dist/esm",
       },
     },
     plugins: [
@@ -53,5 +58,16 @@ export default defineConfig(({ command, mode }) => {
       ]),
       renderer(),
     ],
+    server: {
+      headers: {
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "require-corp",
+      },
+    },
+    build: {
+      rollupOptions: {
+        external: ["electron"],
+      },
+    },
   };
 });

@@ -2,11 +2,15 @@ import { app, BrowserWindow, ipcMain, shell, dialog } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
+import { readFile } from "fs/promises";
 /* 打开文件夹 */
 ipcMain.handle("shell:openPath", (_, p: string) =>
   shell.openPath(path.dirname(p))
 );
-
+ipcMain.handle("fs:readFile", async (_, filePath: string) => {
+  const buf = await readFile(filePath);
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+});
 /* 让渲染进程能弹出系统文件选择 */
 ipcMain.handle("dialog:showOpenDialog", (_, opts) =>
   dialog.showOpenDialog(opts)
