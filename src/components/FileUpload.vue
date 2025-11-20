@@ -31,13 +31,12 @@
         <p
           class="relative z-20 font-sans text-base font-bold text-neutral-700 dark:text-neutral-300"
         >
-          {{ $t("upload.files") }}
-          
+          {{ uploadText || $t("upload.files") }}
         </p>
         <p
           class="relative z-20 mt-2 font-sans text-base font-normal text-neutral-400 dark:text-neutral-400"
         >
-          {{ $t("Drag or drop your files here or click to upload") }}
+          {{ descriptionText || $t("Drag or drop your files here or click to upload") }}
         </p>
 
         <div class="relative mx-auto mt-10 w-full max-w-xl space-y-4">
@@ -135,6 +134,8 @@ import { ref } from "vue";
 
 interface FileUploadProps {
   class?: HTMLAttributes["class"];
+  uploadText?: string;
+  descriptionText?: string;
 }
 
 defineProps<FileUploadProps>();

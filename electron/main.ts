@@ -2,7 +2,9 @@ import { app, BrowserWindow, ipcMain, shell, dialog } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
-import { readFile } from "fs/promises";
+import { readFile, writeFile, mkdir } from "fs/promises";
+import { join } from "path";
+import { tmpdir } from "os";
 /* 打开文件夹 */
 ipcMain.handle("shell:openPath", (_, p: string) =>
   shell.openPath(path.dirname(p))
@@ -11,6 +13,33 @@ ipcMain.handle("fs:readFile", async (_, filePath: string) => {
   const buf = await readFile(filePath);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 });
+// 1. 监听渲染器请求写文件
+ipcMain.handle(
+  "fs:writeBlob",
+  async (
+    _,
+    {
+      name, // 用户输入的任务名称（仅做文件名的一部分）
+      buffer, // Uint8Array
+      ext = "png",
+    }
+  ) => {
+    // 2. 拼一个临时目录，例如：/tmp/electron-clip-tasks/
+    const dir = join(tmpdir(), "electron-clip-tasks");
+    // 创建文件夹
+    await mkdir(dir, { recursive: true });
+
+    // 3. 生成文件路径
+    const fileName = `${name.trim()}-${Date.now()}.${ext}`;
+    const filePath = join(dir, fileName);
+
+    // 4. 写入磁盘
+    await writeFile(filePath, Buffer.from(buffer));
+
+    // 5. 返回绝对路径，供后续加入队列
+    return filePath;
+  }
+);
 /* 让渲染进程能弹出系统文件选择 */
 ipcMain.handle("dialog:showOpenDialog", (_, opts) =>
   dialog.showOpenDialog(opts)

@@ -1,9 +1,12 @@
 <!-- src/App.vue -->
 <template>
   <!-- 最外层用 Tailwind 随便排个版 -->
-  <div class="min-h-screen bg-gray-50 text-gray-800 overflow-hidden">
+  <div
+    class="h-screen bg-gray-50 text-gray-800 overflow-hidden flex flex-row relative"
+  >
+    <!-- <SideBar class="w-20 h-full bg-red shadow-lg bg-white" /> -->
     <!-- 页面主体 -->
-    <main>
+    <main class="flex-1 relative">
       <router-view />
     </main>
 
@@ -38,6 +41,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { useAppStore } from "@/stores/user";
+import SideBar from "@/components/SideBar.vue";
 
 /* ====== i18n ====== */
 const { locale } = useI18n();

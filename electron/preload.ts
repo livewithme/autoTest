@@ -17,6 +17,8 @@ export const api = {
   },
   readFile: (p: string) =>
     ipcRenderer.invoke("fs:readFile", p) as Promise<ArrayBuffer>,
+  writeFile: (p: { name: string; buffer: Uint8Array; ext?: string }) =>
+    ipcRenderer.invoke("fs:writeBlob", p) as Promise<string>,
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;

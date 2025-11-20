@@ -31,7 +31,10 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     ShimmerButton: typeof import('./../components/ShimmerButton.vue')['default']
+    SideBar: typeof import('./../components/SideBar.vue')['default']
     SnowfallBg: typeof import('./../components/SnowfallBg.vue')['default']
+    SubMenu: typeof import('./../components/SubMenu.vue')['default']
+    TimeBox: typeof import('./../components/TimeBox.vue')['default']
     UrlWorld: typeof import('./../components/UrlWorld.vue')['default']
     VideoWorld: typeof import('./../components/VideoWorld.vue')['default']
   }

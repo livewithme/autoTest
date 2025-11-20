@@ -1,21 +1,29 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from "vue-router";
 
 const routes: RouteRecordRaw[] = [
-  { path: "/", name: "Home", component: () => import("@/views/Home.vue") },
+  {
+    path: "/",
+    name: "Home",
+    component: () => import("@/views/Home.vue"),
+    meta: { title: "Home" },
+  },
   {
     path: "/png",
-    name: "Demo",
+    name: "PNG",
     component: () => import("@/views/Png.vue"),
+    meta: { title: "图片" },
   },
   {
     path: "/video",
     name: "welcome",
     component: () => import("@/views/Video.vue"),
+    meta: { title: "视频" },
   },
   {
     path: "/about",
-    name: "About",
+    name: "设置",
     component: () => import("@/views/About.vue"),
+    meta: { title: "设置" },
   },
 ];
 

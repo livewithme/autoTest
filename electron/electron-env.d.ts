@@ -15,8 +15,31 @@ declare namespace NodeJS {
      * │
      * ```
      */
-    DIST: string
+    DIST: string;
     /** /dist/ or /public/ */
-    PUBLIC: string
+    PUBLIC: string;
   }
+}
+
+interface ElectronAPI {
+  task: {
+    list: () => Promise<any[]>;
+    add: (filePaths: string[]) => Promise<void>;
+    remove: (id: string) => Promise<void>;
+    clear: () => Promise<void>;
+    run: (id: string) => Promise<void>;
+    setMaxParallel: (n: number) => Promise<void>;
+  };
+  shell: { openPath: (p: string) => Promise<string> };
+  dialog: { showOpenDialog: (opts: any) => Promise<any> };
+  readFile: (path: string) => Promise<ArrayBuffer>;
+  writeFile: (p: {
+    name: string;
+    buffer: Uint8Array;
+    ext?: string;
+  }) => Promise<string>;
+}
+
+interface Window {
+  electronAPI: ElectronAPI;
 }
