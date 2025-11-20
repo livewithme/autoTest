@@ -41,7 +41,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { useAppStore } from "@/stores/user";
-import SideBar from "@/components/SideBar.vue";
 
 /* ====== i18n ====== */
 const { locale } = useI18n();
