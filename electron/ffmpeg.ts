@@ -55,11 +55,46 @@ export async function extractKeyframes(
       // ignore
     }
   }
+  // 获取视频时长（秒）
+  const probeArgs = [
+    "-v",
+    "error",
+    "-show_entries",
+    "format=duration",
+    "-of",
+    "csv=p=0",
+    input,
+  ];
+  const probeRes = await spawnPromise("ffprobe", probeArgs);
+  if (probeRes.code !== 0) {
+    throw new Error(`ffprobe failed: ${probeRes.stderr}`);
+  }
+  const duration = parseFloat(probeRes.stdout.trim());
+  console.log("duration", duration);
+  // Calculate optimal keyframe count and interval
+  const maxKeyframes = 20;
+  const minInterval = 1; // 1 second minimum interval
+
+  let keyframeCount = maxKeyframes;
+  let interval = duration / maxKeyframes;
+  // Ensure minimum 1 second interval
+  if (interval < minInterval) {
+    interval = minInterval;
+    keyframeCount = Math.min(maxKeyframes, Math.floor(duration / minInterval));
+  }
+  // At least 1 keyframe, at most 20
+  keyframeCount = Math.max(1, Math.min(maxKeyframes, keyframeCount));
+  console.log(
+    `Video duration: ${duration}s, extracting ${keyframeCount} keyframes with ~${interval.toFixed(
+      2
+    )}s interval`
+  );
   if (!cmd) {
     // last resort: try spawning the command name 'ffmpeg' (might be in PATH)
     cmd = "ffmpeg";
   }
-  const outputDir = opts?.outputDir || (await mkdtemp(path.join(os.tmpdir(), "ezip-frames-")));
+  const outputDir =
+    opts?.outputDir || (await mkdtemp(path.join(os.tmpdir(), "ezip-frames-")));
   await ensureDir(outputDir);
   const pattern = opts?.pattern || "kf-%04d.png";
   const outputPattern = path.join(outputDir, pattern);
@@ -69,25 +104,27 @@ export async function extractKeyframes(
     "-i",
     input,
     "-vf",
-    "select=eq(pict_type\\,I)",
+    `select=eq(pict_type\\,I), fps=1/${interval}`,
     "-vsync",
     "vfr",
     // -frame_pts expects a value; set to 1 to include frame pts in filenames when supported
-    "-frame_pts",
-    "1",
+    // "-frame_pts 1",
+    "-frames:v",
+    `${keyframeCount}`,
     "-q:v",
     "2",
     outputPattern,
     "-y",
   ];
-
+  console.log(cmd, args);
   const res = await spawnPromise(cmd, args);
   if (res.code !== 0) {
     throw new Error(`ffmpeg failed: ${res.stderr || res.stdout}`);
   }
 
   // list generated files
-  const files = fs.readdirSync(outputDir)
+  const files = fs
+    .readdirSync(outputDir)
     .filter((f) => f.endsWith(".png") || f.endsWith(".jpg"))
     .map((f) => path.join(outputDir, f));
   return files;
@@ -124,9 +161,25 @@ export async function captureFrame(
   }
   if (!cmd) cmd = "ffmpeg";
 
-  const out = opts?.output || path.join(await mkdtemp(path.join(os.tmpdir(), "ezip-frame-")), `frame-${Date.now()}.png`);
+  const out =
+    opts?.output ||
+    path.join(
+      await mkdtemp(path.join(os.tmpdir(), "ezip-frame-")),
+      `frame-${Date.now()}.png`
+    );
   await ensureDir(path.dirname(out));
-  const args = ["-ss", String(timeSec), "-i", input, "-frames:v", "1", "-q:v", "2", out, "-y"];
+  const args = [
+    "-ss",
+    String(timeSec),
+    "-i",
+    input,
+    "-frames:v",
+    "1",
+    "-q:v",
+    "2",
+    out,
+    "-y",
+  ];
   const res = await spawnPromise(cmd, args);
   if (res.code !== 0) {
     throw new Error(`ffmpeg capture failed: ${res.stderr || res.stdout}`);
@@ -163,7 +216,12 @@ export async function cropSegment(
   }
   if (!cmd) cmd = "ffmpeg";
 
-  const out = opts?.output || path.join(await mkdtemp(path.join(os.tmpdir(), "ezip-crop-")), `clip-${Date.now()}.mp4`);
+  const out =
+    opts?.output ||
+    path.join(
+      await mkdtemp(path.join(os.tmpdir(), "ezip-crop-")),
+      `clip-${Date.now()}.mp4`
+    );
   await ensureDir(path.dirname(out));
 
   const args = [

@@ -162,6 +162,8 @@ const formatTime = (seconds: number): string => {
 
 const close = () => {
   currentFile.value = null;
+  startTime.value = 0;
+  endTime.value = 0;
 };
 // 文件选择处理
 const onFileChange = async (files: any) => {
