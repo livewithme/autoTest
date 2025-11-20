@@ -1,18 +1,24 @@
 <template>
   <div class="absolute w-full h-full overflow-hidden">
-    <div class="fixed top-4 right-6 z-999 cursor-pointer flex flex-row gap-2">
+    <!-- 右上角按钮组 -->
+    <div class="fixed top-4 right-6 z-[999] cursor-pointer flex flex-row gap-2">
       <InteractiveHoverButton
         :class="currentFile ? 'opacity-100' : 'opacity-0'"
         @click="close"
         text="取消"
       />
-
       <InteractiveHoverButton
         :class="currentFile ? 'opacity-100' : 'opacity-0'"
         text="加入处理队列"
         @click="addToQueue"
       />
+      <InteractiveHoverButton
+        :class="currentFile ? 'opacity-100' : 'opacity-0'"
+        @click="cropAndDownload"
+      />
     </div>
+
+    <!-- 上传区域 -->
     <FileUpload
       v-if="!currentFile"
       class="relative w-full h-full rounded-lg border border-dashed border-neutral-200 dark:border-neutral-800"
@@ -23,17 +29,18 @@
       <FileUploadGrid class="absolute w-full h-full" />
     </FileUpload>
 
+    <!-- 视频与后续内容 -->
     <div
       v-if="currentFile"
-      class="absolute w-full h-full z-99 overflow-x-hidden overflow-y-auto p-2 top-0 left-0"
+      class="absolute w-full h-full z-50 overflow-x-hidden overflow-y-auto p-2 top-0 left-0"
     >
       <!-- 视频播放器 -->
-      <div v-if="url" class="video-section">
+      <div v-if="url" class="mb-6">
         <video
           ref="video"
           :src="url"
           controls
-          class="h-100"
+          class="h-100 block mx-auto mb-4 rounded-lg shadow-md"
           @loadedmetadata="handleVideoLoaded"
           @timeupdate="handleTimeUpdate"
         ></video>
@@ -44,6 +51,8 @@
           :current-time="currentTime"
           :start-time="startTime"
           :end-time="endTime"
+          :backgroundThumbs="thumbs"
+          :progress-opacity="0.25"
           @update:start-time="handleStartTimeUpdate"
           @update:end-time="handleEndTimeUpdate"
           @seek="handleSeek"
@@ -52,76 +61,104 @@
       </div>
 
       <!-- 预览进度条 -->
-      <div v-if="thumbs.length > 0" class="scrubber-section">
-        <h3>视频预览</h3>
-        <div class="scrubber" @mousemove="onScrub" @mouseleave="hideThumb">
-          <div class="progress-bar">
+      <div v-if="thumbs.length" class="mb-6">
+        <h3 class="mb-3 text-base text-gray-800 dark:text-gray-200">
+          视频预览
+        </h3>
+        <div
+          class="relative w-full h-[60px] cursor-pointer"
+          @mousemove="onScrub"
+          @mouseleave="hideThumb"
+        >
+          <div
+            class="absolute top-[27px] left-0 right-0 h-[6px] bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden"
+          >
             <canvas ref="canvas" :width="canvasWidth" height="6"></canvas>
           </div>
+
+          <!-- 悬停缩略图 -->
           <div
-            class="thumb-preview"
+            class="absolute -top-[100px] w-40 pointer-events-none z-10 bg-white dark:bg-gray-800 rounded-md shadow-lg -translate-x-1/2"
             :style="{ left: scrubLeft + 'px' }"
             v-show="showThumb"
           >
-            <img :src="currentThumb" v-if="currentThumb" />
-            <div class="time-display">{{ formatTime(scrubTime) }}</div>
+            <img
+              :src="currentThumb"
+              v-if="currentThumb"
+              class="w-full h-[90px] rounded-t-md object-cover"
+            />
+            <div
+              class="py-1 text-center text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded-b-md"
+            >
+              {{ formatTime(scrubTime) }}
+            </div>
           </div>
         </div>
       </div>
 
       <!-- 加载状态 -->
-      <div v-if="loading" class="loading-section">
-        <div class="loading-spinner"></div>
+      <div
+        v-if="loading"
+        class="flex items-center justify-center py-10 text-gray-500"
+      >
+        <div
+          class="w-5 h-5 border-2 border-gray-200 border-t-blue-500 rounded-full animate-spin mr-3"
+        ></div>
         <span>生成缩略图中... {{ Math.round(progress * 100) }}%</span>
       </div>
 
       <!-- 缩略图展示 -->
-      <div v-if="thumbs.length > 0 && !loading" class="thumbnails-section">
-        <div class="section-header">
-          <h3>生成的缩略图 ({{ thumbs.length }} 张)</h3>
-          <button @click="downloadAllThumbs" class="download-btn">
+      <div v-if="thumbs.length && !loading" class="mt-8">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg text-gray-800 dark:text-gray-200">
+            生成的缩略图 ({{ thumbs.length }} 张)
+          </h3>
+          <button
+            @click="downloadAllThumbs"
+            class="px-4 py-2 text-sm text-white bg-green-600 hover:bg-green-700 rounded"
+          >
             下载全部
           </button>
         </div>
-        <div class="thumbnails-grid">
+
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
           <div
             v-for="(thumb, index) in thumbs"
             :key="index"
-            class="thumb-item"
+            class="text-center cursor-pointer hover:-translate-y-0.5 transition-transform"
             @click="handleThumbClick(index)"
           >
-            <img :src="thumb" />
-            <span>{{ formatTime(index + 1) }}</span>
+            <img
+              :src="thumb"
+              class="w-40 h-[90px] rounded-md border-2 border-gray-200 hover:border-blue-500 object-cover transition"
+            />
+            <span
+              class="block mt-1 text-xs font-medium text-gray-600 dark:text-gray-400"
+            >
+              {{ formatTime(index + 1) }}
+            </span>
           </div>
         </div>
       </div>
 
       <!-- 错误提示 -->
-      <div v-if="error" class="error-section">
-        <div class="error-message">{{ error }}</div>
+      <div
+        v-if="error"
+        class="mt-4 px-3 py-2 text-center text-sm text-red-700 bg-red-100 border border-red-200 rounded"
+      >
+        {{ error }}
       </div>
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from "vue";
-import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { fetchFile } from "@ffmpeg/util";
 import TimeBox from "@/components/TimeBox.vue";
 import { ElMessageBox } from "element-plus";
 
 // 常量定义
-const MAX_THUMBNAILS = 10;
 const THUMBNAIL_WIDTH = 160;
-const THUMBNAIL_HEIGHT = 90;
 const CANVAS_WIDTH = 800;
-
-// FFmpeg 配置
-const ffmpeg = new FFmpeg();
-const coreURL = new URL("@ffmpeg/core/ffmpeg-core.js", import.meta.url).href;
-const wasmURL = new URL("@ffmpeg/core/ffmpeg-core.wasm", import.meta.url).href;
-
 // DOM 引用
 const video = ref<HTMLVideoElement>();
 const canvas = ref<HTMLCanvasElement>();
@@ -147,9 +184,6 @@ const endTime = ref(0);
 
 // 计算属性
 const canvasWidth = computed(() => CANVAS_WIDTH);
-const totalSeconds = computed(() =>
-  Math.min(Math.floor(videoDuration.value), MAX_THUMBNAILS)
-);
 
 // 工具函数
 const formatTime = (seconds: number): string => {
@@ -158,27 +192,6 @@ const formatTime = (seconds: number): string => {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 
-const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return "0 Bytes";
-  const k = 1024;
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-};
-
-// 初始化 FFmpeg
-const initFFmpeg = async () => {
-  try {
-    await ffmpeg.load({
-      coreURL,
-      wasmURL,
-    });
-    console.log("✅ FFmpeg 加载完成");
-  } catch (err) {
-    console.error("❌ FFmpeg 加载失败:", err);
-    error.value = "FFmpeg 初始化失败，请刷新页面重试";
-  }
-};
 const close = () => {
   currentFile.value = null;
 };
@@ -187,6 +200,7 @@ const onFileChange = async (files: any) => {
   console.log("onFiles", files);
   const file = files?.[0];
   if (!file) return;
+
   currentFile.value = file;
   // 清理之前的状态
   cleanup();
@@ -197,75 +211,41 @@ const onFileChange = async (files: any) => {
 };
 
 // 视频元数据加载
-const handleVideoLoaded = () => {
+const handleVideoLoaded = async () => {
   if (!video.value) return;
 
   videoDuration.value = video.value.duration;
   endTime.value = video.value.duration;
 
-  // 开始生成缩略图
+  // 开始生成缩略图（通过主进程的 ffmpeg）并填充到 timebox 背景
   if (selectedFile.value) {
-    generateThumbnails(selectedFile.value);
-  }
-};
-
-// 生成缩略图
-const generateThumbnails = async (file: File) => {
-  if (!ffmpeg.loaded) {
-    error.value = "FFmpeg 未加载完成";
-    return;
-  }
-
-  loading.value = true;
-  progress.value = 0;
-
-  try {
-    // 写入视频文件
-    await ffmpeg.writeFile("input.mp4", await fetchFile(file));
-    progress.value = 0.2;
-
-    // 生成缩略图
-    await ffmpeg.exec([
-      "-i",
-      "input.mp4",
-      "-t",
-      totalSeconds.value.toString(),
-      "-vf",
-      `fps=1,scale=${THUMBNAIL_WIDTH}:${THUMBNAIL_HEIGHT}`,
-      "-f",
-      "image2",
-      "thumb%02d.jpg",
-    ]);
-    progress.value = 0.8;
-
-    // 读取生成的缩略图
-    const files = await ffmpeg.listDir("/");
-    const jpgFiles = files
-      .filter((f: any) => f.name.startsWith("thumb") && f.name.endsWith(".jpg"))
-      .sort((a: any, b: any) => a.name.localeCompare(b.name));
-
-    const newThumbs: string[] = [];
-    for (const f of jpgFiles) {
-      const data = await ffmpeg.readFile(f.name);
-      const blob = new Blob([data], { type: "image/jpeg" });
-      newThumbs.push(URL.createObjectURL(blob));
-      await ffmpeg.deleteFile(f.name);
-    }
-
-    thumbs.value = newThumbs;
-    drawProgressBar();
-  } catch (err) {
-    console.error("生成缩略图失败:", err);
-    error.value = "生成缩略图失败，请尝试其他视频文件";
-  } finally {
-    loading.value = false;
-    progress.value = 1;
-
-    // 清理输入文件
+    loading.value = true;
+    progress.value = 0;
     try {
-      await ffmpeg.deleteFile("input.mp4");
-    } catch (e) {
-      // 忽略清理错误
+      const paths: string[] = await window.electronAPI.ffmpeg.extractKeyframes(
+        selectedFile.value.path
+      );
+      const newThumbs: string[] = [];
+      for (let i = 0; i < paths.length; i++) {
+        const p = paths[i];
+        try {
+          const ab = await window.electronAPI.readFile(p);
+          const blob = new Blob([new Uint8Array(ab)], { type: "image/png" });
+          newThumbs.push(URL.createObjectURL(blob));
+        } catch (e) {
+          console.error("read thumb failed", e);
+        }
+        progress.value = (i + 1) / Math.max(1, paths.length);
+      }
+      thumbs.value = newThumbs;
+      // 画进度条（canvas）
+      drawProgressBar();
+    } catch (e: any) {
+      console.error("extractKeyframes failed", e);
+      error.value = e?.message || String(e);
+    } finally {
+      loading.value = false;
+      progress.value = 1;
     }
   }
 };
@@ -401,7 +381,7 @@ const handleTimeUpdate = () => {
 
 // 生命周期
 onMounted(() => {
-  initFFmpeg();
+  // initFFmpeg();
 });
 
 onUnmounted(() => {
@@ -418,249 +398,44 @@ const addToQueue = async () => {
   ).catch(() => ({ value: "" }));
   if (!name?.trim()) return;
 };
+/* 裁剪并直接下载 */
+const cropAndDownload = async () => {
+  if (!selectedFile.value) return;
+  const inputPath = selectedFile.value.path;
+  const ss = startTime.value;
+  const duration = Math.max(0.1, endTime.value - ss);
+  try {
+    loading.value = true;
+    const outPath: string = await window.electronAPI.ffmpeg.crop(
+      inputPath,
+      ss,
+      duration
+    );
+    // 读取并触发下载
+    const ab = await window.electronAPI.readFile(outPath);
+    const blob = new Blob([new Uint8Array(ab)], {
+      type: selectedFile.value.type || "video/mp4",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const ext = (selectedFile.value.name.split(".").pop() || "mp4").replace(
+      /[^a-zA-Z0-9]/g,
+      ""
+    );
+    a.href = url;
+    a.download = `${selectedFile.value.name.replace(
+      /\.[^.]+$/,
+      ""
+    )}_cut.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e: any) {
+    console.error("裁剪失败", e);
+    error.value = e?.message || String(e) || "裁剪失败";
+  } finally {
+    loading.value = false;
+  }
+};
 </script>
-
-<style scoped>
-.video-thumbnail-generator {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 20px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-
-.upload-section {
-  margin-bottom: 24px;
-  text-align: center;
-}
-
-.file-input-label {
-  display: inline-block;
-  padding: 12px 24px;
-  background: #007bff;
-  color: white;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.file-input-label:hover {
-  background: #0056b3;
-}
-
-.file-input-label input {
-  display: none;
-}
-
-.file-info {
-  margin-top: 8px;
-  font-size: 14px;
-  color: #666;
-}
-
-.video-section {
-  margin-bottom: 24px;
-}
-
-video {
-  display: block;
-  margin: 0 auto 16px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.scrubber-section {
-  margin-bottom: 24px;
-}
-
-.scrubber-section h3 {
-  margin-bottom: 12px;
-  font-size: 16px;
-  color: #333;
-}
-
-.scrubber {
-  position: relative;
-  width: 100%;
-  height: 60px;
-  cursor: pointer;
-}
-
-.progress-bar {
-  position: absolute;
-  top: 27px;
-  left: 0;
-  right: 0;
-  height: 6px;
-  background: #e9ecef;
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.thumb-preview {
-  position: absolute;
-  top: -100px;
-  width: 160px;
-  pointer-events: none;
-  z-index: 10;
-  background: white;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transform: translateX(-50%);
-}
-
-.thumb-preview img {
-  width: 100%;
-  height: 90px;
-  border-radius: 6px 6px 0 0;
-}
-
-.time-display {
-  padding: 6px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 500;
-  color: #333;
-  background: #f8f9fa;
-  border-radius: 0 0 6px 6px;
-}
-
-.loading-section {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
-  color: #666;
-}
-
-.loading-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid #e9ecef;
-  border-top: 2px solid #007bff;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-right: 12px;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.thumbnails-section {
-  margin-top: 32px;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.section-header h3 {
-  margin: 0;
-  font-size: 18px;
-  color: #333;
-}
-
-.download-btn {
-  padding: 8px 16px;
-  background: #28a745;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.2s;
-}
-
-.download-btn:hover {
-  background: #218838;
-}
-
-.thumbnails-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 16px;
-}
-
-.thumb-item {
-  text-align: center;
-  cursor: pointer;
-  transition: transform 0.2s;
-}
-
-.thumb-item:hover {
-  transform: translateY(-2px);
-}
-
-.thumb-item img {
-  width: 160px;
-  height: 90px;
-  border-radius: 6px;
-  border: 2px solid #e9ecef;
-  object-fit: cover;
-  transition: border-color 0.2s;
-}
-
-.thumb-item:hover img {
-  border-color: #007bff;
-}
-
-.thumb-item span {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
-  color: #666;
-  font-weight: 500;
-}
-
-.error-section {
-  margin-top: 16px;
-  padding: 12px;
-  background: #f8d7da;
-  color: #721c24;
-  border: 1px solid #f5c6cb;
-  border-radius: 4px;
-  text-align: center;
-}
-
-@media (max-width: 768px) {
-  .video-thumbnail-generator {
-    padding: 16px;
-  }
-
-  video {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .scrubber {
-    height: 50px;
-  }
-
-  .thumb-preview {
-    top: -90px;
-    width: 140px;
-  }
-
-  .thumb-preview img {
-    height: 78px;
-  }
-
-  .thumbnails-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 12px;
-  }
-
-  .thumb-item img {
-    width: 140px;
-    height: 78px;
-  }
-}
-</style>

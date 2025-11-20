@@ -16,15 +16,29 @@
       ref="timeline"
       @click="handleTimelineClick"
     >
-      <!-- 进度条 -->
+      <!-- 背景缩略图条 -->
+      <div class="absolute inset-0 flex items-center overflow-hidden pointer-events-none">
+        <template v-if="props.backgroundThumbs && props.backgroundThumbs.length">
+          <div class="thumbs-strip w-full h-full flex">
+            <div
+              v-for="(src, idx) in props.backgroundThumbs"
+              :key="idx"
+              class="thumb-bg flex-shrink-0 bg-center bg-cover"
+              :style="{ width: `${100 / props.backgroundThumbs.length}%`, backgroundImage: `url(${src})`, opacity: 0.6 }"
+            ></div>
+          </div>
+        </template>
+      </div>
+
+      <!-- 进度条（稍微淡一点以便看到背景） -->
       <div
         class="absolute h-full bg-blue-500 rounded-lg transition-all duration-100"
-        :style="{ width: `${progressPercentage}%` }"
+        :style="{ width: `${progressPercentage}%`, opacity: props.progressOpacity }"
       ></div>
 
-      <!-- 范围选择器 -->
+      <!-- 范围选择器（去掉太明显的白边） -->
       <div
-        class="absolute h-full bg-white/30 border-2 border-white rounded-lg flex items-center justify-between px-1"
+        class="absolute h-full bg-white/20 border border-white/20 rounded-lg flex items-center justify-between px-1"
         :style="{
           left: `${startPercentage}%`,
           width: `${endPercentage - startPercentage}%`,
@@ -33,17 +47,17 @@
         @mousedown="startDrag('range')"
       >
         <div
-          class="w-3 h-10 bg-white cursor-col-resize rounded"
+          class="w-3 h-10 bg-white/60 cursor-col-resize rounded"
           @mousedown.stop="startDrag('start')"
         ></div>
         <div
-          class="w-3 h-10 bg-white cursor-col-resize rounded"
+          class="w-3 h-10 bg-white/60 cursor-col-resize rounded"
           @mousedown.stop="startDrag('end')"
         ></div>
       </div>
 
-      <!-- 当前时间指示器 -->
-      <div
+      <!-- 当前时间指示器（可隐藏） -->
+      <div v-if="props.showCurrent"
         class="absolute top-0 w-1 h-full bg-red-500 z-10"
         :style="{ left: `${progressPercentage}%` }"
       ></div>
@@ -103,6 +117,12 @@ interface Props {
   currentTime: number;
   startTime?: number;
   endTime?: number;
+  // optional background thumbnails to fill the timeline
+  backgroundThumbs?: string[];
+  // whether to show current-time indicator (red line)
+  showCurrent?: boolean;
+  // progress bar opacity (0-1)
+  progressOpacity?: number;
 }
 
 // 定义组件事件
@@ -117,6 +137,9 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   startTime: 0,
   endTime: 0,
+  backgroundThumbs: () => [],
+  showCurrent: true,
+  progressOpacity: 0.35,
 });
 
 // 定义事件

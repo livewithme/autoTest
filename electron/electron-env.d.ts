@@ -38,6 +38,23 @@ interface ElectronAPI {
     buffer: Uint8Array;
     ext?: string;
   }) => Promise<string>;
+  ffmpeg: {
+    extractKeyframes: (
+      inputPath: string,
+      opts?: { outputDir?: string }
+    ) => Promise<string[]>;
+    captureFrame: (
+      inputPath: string,
+      timeSec: number,
+      opts?: { output?: string }
+    ) => Promise<string>;
+    crop: (
+      inputPath: string,
+      startSec: number,
+      durationSec: number,
+      opts?: { output?: string }
+    ) => Promise<string>;
+  };
 }
 
 interface Window {

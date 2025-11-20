@@ -5,9 +5,7 @@ import { spawn } from "node:child_process";
 import { readFile, writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
-import { FFmpegNativeWrapper } from "./ffmpeg";
-
-const ffmpegWrapper = FFmpegNativeWrapper.getInstance();
+import { extractKeyframes, captureFrame } from "./ffmpeg";
 
 /* 打开文件夹 */
 ipcMain.handle("shell:openPath", (_, p: string) =>
@@ -141,6 +139,43 @@ ipcMain.handle("task:setMaxParallel", (_, n: number) => {
   if (n > 0) (global as any).MAX_PARALLEL = n;
   return (global as any).MAX_PARALLEL || MAX_PARALLEL;
 });
+
+/* ====== ffmpeg helpers (exposed via ipc) ====== */
+ipcMain.handle(
+  "ffmpeg:extractKeyframes",
+  async (_, inputPath: string, opts?: { outputDir?: string }) => {
+    // validate input
+    if (!inputPath) throw new Error("inputPath required");
+    const files = await extractKeyframes(inputPath, opts);
+    return files;
+  }
+);
+
+ipcMain.handle(
+  "ffmpeg:captureFrame",
+  async (_, inputPath: string, timeSec: number, opts?: { output?: string }) => {
+    if (!inputPath) throw new Error("inputPath required");
+    const out = await captureFrame(inputPath, timeSec, opts);
+    return out;
+  }
+);
+
+ipcMain.handle(
+  "ffmpeg:cropSegment",
+  async (
+    _,
+    inputPath: string,
+    startSec: number,
+    durationSec: number,
+    opts?: { output?: string }
+  ) => {
+    if (!inputPath) throw new Error("inputPath required");
+    // call cropSegment exported from ffmpeg wrapper
+    const { cropSegment } = await import("./ffmpeg");
+    const out = await cropSegment(inputPath, startSec, durationSec, opts);
+    return out;
+  }
+);
 // The built directory structure
 //
 // ├─┬─┬ dist
@@ -182,90 +217,9 @@ function createWindow() {
 
 app.on("window-all-closed", async () => {
   win = null;
-  await ffmpegWrapper.cleanup();
-
   if (process.platform !== "darwin") {
     app.quit();
   }
-});
-
-// 注册 IPC 处理器
-ipcMain.handle(
-  "ffmpeg:extract-keyframes",
-  async (event, videoPath: string, options?: any) => {
-    try {
-      const outputDir = await ffmpegWrapper.extractKeyFrames(
-        videoPath,
-        options
-      );
-      return { success: true, data: outputDir };
-    } catch (error) {
-      return { success: false, error: (error as Error).message };
-    }
-  }
-);
-
-ipcMain.handle(
-  "ffmpeg:capture-frame",
-  async (event, videoPath: string, time?: string) => {
-    try {
-      const outputPath = await ffmpegWrapper.captureFrame(videoPath, time);
-      return { success: true, data: outputPath };
-    } catch (error) {
-      return { success: false, error: (error as Error).message };
-    }
-  }
-);
-
-ipcMain.handle(
-  "ffmpeg:cut-clip",
-  async (event, videoPath: string, startTime: string, duration: string) => {
-    try {
-      const outputPath = await ffmpegWrapper.cutClip(
-        videoPath,
-        startTime,
-        duration
-      );
-      return { success: true, data: outputPath };
-    } catch (error) {
-      return { success: false, error: (error as Error).message };
-    }
-  }
-);
-
-ipcMain.handle(
-  "ffmpeg:compress-video",
-  async (event, videoPath: string, options?: any) => {
-    try {
-      const outputPath = await ffmpegWrapper.compressVideo(videoPath, options);
-      return { success: true, data: outputPath };
-    } catch (error) {
-      return { success: false, error: (error as Error).message };
-    }
-  }
-);
-
-ipcMain.handle("ffmpeg:get-video-info", async (event, videoPath: string) => {
-  try {
-    const info = await ffmpegWrapper.getVideoInfo(videoPath);
-    return { success: true, data: info };
-  } catch (error) {
-    return { success: false, error: (error as Error).message };
-  }
-});
-
-ipcMain.handle("ffmpeg:abort", async () => {
-  ffmpegWrapper.abort();
-  return { success: true };
-});
-
-ipcMain.handle("ffmpeg:cleanup", async () => {
-  await ffmpegWrapper.cleanup();
-  return { success: true };
-});
-
-app.on("before-quit", async () => {
-  await ffmpegWrapper.cleanup();
 });
 
 app.whenReady().then(createWindow);
