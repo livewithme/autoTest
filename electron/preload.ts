@@ -19,6 +19,76 @@ export const api = {
     ipcRenderer.invoke("fs:readFile", p) as Promise<ArrayBuffer>,
   writeFile: (p: { name: string; buffer: Uint8Array; ext?: string }) =>
     ipcRenderer.invoke("fs:writeBlob", p) as Promise<string>,
+  ffmpeg: {
+    // 视频信息获取
+    getVideoInfo: (videoPath: string) =>
+      ipcRenderer.invoke("ffmpeg:get-video-info", videoPath),
+
+    // 关键帧提取
+    extractKeyframes: (
+      videoPath: string,
+      options?: {
+        interval?: number;
+        outputDir?: string;
+        onProgress?: (progress: number) => void;
+      }
+    ) => ipcRenderer.invoke("ffmpeg:extract-keyframes", videoPath, options),
+
+    // 视频截图
+    captureFrame: (videoPath: string, time?: string) =>
+      ipcRenderer.invoke("ffmpeg:capture-frame", videoPath, time),
+
+    // 视频裁剪
+    cutClip: (videoPath: string, startTime: string, duration: string) =>
+      ipcRenderer.invoke("ffmpeg:cut-clip", videoPath, startTime, duration),
+
+    // 视频压缩
+    compressVideo: (
+      videoPath: string,
+      options?: {
+        crf?: number;
+        scale?: string;
+        preset?: string;
+        outputPath?: string;
+        onProgress?: (progress: number) => void;
+      }
+    ) => ipcRenderer.invoke("ffmpeg:compress-video", videoPath, options),
+
+    // 批量处理
+    batchProcess: (
+      tasks: Array<{
+        id: string;
+        type: "extract" | "compress" | "cut" | "thumbnail";
+        inputPath: string;
+        outputPath?: string;
+        options?: any;
+      }>
+    ) => ipcRenderer.invoke("ffmpeg:batch-process", tasks),
+
+    // 工具方法
+    getVersion: () => ipcRenderer.invoke("ffmpeg:get-version"),
+    abort: () => ipcRenderer.invoke("ffmpeg:abort"),
+    cleanup: () => ipcRenderer.invoke("ffmpeg:cleanup"),
+    dispose: () => ipcRenderer.invoke("ffmpeg:dispose"),
+
+    // 进度监听（如果需要实时进度）
+    onProgress: (
+      callback: (data: { taskId: string; progress: number }) => void
+    ) => ipcRenderer.on("ffmpeg:progress", (event, data) => callback(data)),
+
+    // 任务完成监听
+    onComplete: (
+      callback: (data: { taskId: string; outputPath: string }) => void
+    ) => ipcRenderer.on("ffmpeg:complete", (event, data) => callback(data)),
+
+    // 错误监听
+    onError: (callback: (data: { taskId: string; error: string }) => void) =>
+      ipcRenderer.on("ffmpeg:error", (event, data) => callback(data)),
+
+    // 移除监听器
+    removeAllListeners: (channel: string) =>
+      ipcRenderer.removeAllListeners(channel),
+  },
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;

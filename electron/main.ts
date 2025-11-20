@@ -5,6 +5,10 @@ import { spawn } from "node:child_process";
 import { readFile, writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
+import { FFmpegNativeWrapper } from "./ffmpeg";
+
+const ffmpegWrapper = FFmpegNativeWrapper.getInstance();
+
 /* 打开文件夹 */
 ipcMain.handle("shell:openPath", (_, p: string) =>
   shell.openPath(path.dirname(p))
@@ -176,8 +180,92 @@ function createWindow() {
   }
 }
 
-app.on("window-all-closed", () => {
+app.on("window-all-closed", async () => {
   win = null;
+  await ffmpegWrapper.cleanup();
+
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});
+
+// 注册 IPC 处理器
+ipcMain.handle(
+  "ffmpeg:extract-keyframes",
+  async (event, videoPath: string, options?: any) => {
+    try {
+      const outputDir = await ffmpegWrapper.extractKeyFrames(
+        videoPath,
+        options
+      );
+      return { success: true, data: outputDir };
+    } catch (error) {
+      return { success: false, error: (error as Error).message };
+    }
+  }
+);
+
+ipcMain.handle(
+  "ffmpeg:capture-frame",
+  async (event, videoPath: string, time?: string) => {
+    try {
+      const outputPath = await ffmpegWrapper.captureFrame(videoPath, time);
+      return { success: true, data: outputPath };
+    } catch (error) {
+      return { success: false, error: (error as Error).message };
+    }
+  }
+);
+
+ipcMain.handle(
+  "ffmpeg:cut-clip",
+  async (event, videoPath: string, startTime: string, duration: string) => {
+    try {
+      const outputPath = await ffmpegWrapper.cutClip(
+        videoPath,
+        startTime,
+        duration
+      );
+      return { success: true, data: outputPath };
+    } catch (error) {
+      return { success: false, error: (error as Error).message };
+    }
+  }
+);
+
+ipcMain.handle(
+  "ffmpeg:compress-video",
+  async (event, videoPath: string, options?: any) => {
+    try {
+      const outputPath = await ffmpegWrapper.compressVideo(videoPath, options);
+      return { success: true, data: outputPath };
+    } catch (error) {
+      return { success: false, error: (error as Error).message };
+    }
+  }
+);
+
+ipcMain.handle("ffmpeg:get-video-info", async (event, videoPath: string) => {
+  try {
+    const info = await ffmpegWrapper.getVideoInfo(videoPath);
+    return { success: true, data: info };
+  } catch (error) {
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+ipcMain.handle("ffmpeg:abort", async () => {
+  ffmpegWrapper.abort();
+  return { success: true };
+});
+
+ipcMain.handle("ffmpeg:cleanup", async () => {
+  await ffmpegWrapper.cleanup();
+  return { success: true };
+});
+
+app.on("before-quit", async () => {
+  await ffmpegWrapper.cleanup();
 });
 
 app.whenReady().then(createWindow);
