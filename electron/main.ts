@@ -123,6 +123,19 @@ ipcMain.handle("task:run", async (_, id: string) => {
       `${path.parse(t.name).name}_out.mp4`
     );
     queue.push({ id, input: t.filePath, output: out, resolve });
+    // 添加命令行调用
+    const ls = spawn("ls", ["-lh", "/usr"]);
+    ls.stdout.on("data", (data) => {
+      console.log(`输出: ${data}`);
+    });
+
+    ls.stderr.on("data", (data) => {
+      console.error(`错误: ${data}`);
+    });
+
+    ls.on("close", (code) => {
+      console.log(`子进程退出，退出码: ${code}`);
+    });
     next();
   });
 });
