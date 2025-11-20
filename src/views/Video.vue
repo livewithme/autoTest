@@ -10,9 +10,10 @@
       <InteractiveHoverButton
         :class="currentFile ? 'opacity-100' : 'opacity-0'"
         text="加入处理队列"
-        @click="addToQueue"
+        @click="cropToQueue"
       />
       <InteractiveHoverButton
+        v-if="false"
         :class="currentFile ? 'opacity-100' : 'opacity-0'"
         @click="cropAndDownload"
       />
@@ -35,7 +36,7 @@
       class="absolute w-full h-full z-50 overflow-x-hidden overflow-y-auto p-2 top-0 left-0"
     >
       <!-- 视频播放器 -->
-      <div v-if="url" class="mb-6">
+      <div v-if="url" class="mb-20">
         <video
           ref="video"
           :src="url"
@@ -53,6 +54,7 @@
           :end-time="endTime"
           :backgroundThumbs="thumbs"
           :progress-opacity="0.25"
+          :show-current="false"
           @update:start-time="handleStartTimeUpdate"
           @update:end-time="handleEndTimeUpdate"
           @seek="handleSeek"
@@ -61,7 +63,7 @@
       </div>
 
       <!-- 预览进度条 -->
-      <div v-if="thumbs.length" class="mb-6">
+      <div v-if="false && thumbs.length" class="mb-6">
         <h3 class="mb-3 text-base text-gray-800 dark:text-gray-200">
           视频预览
         </h3>
@@ -107,40 +109,6 @@
         <span>生成缩略图中... {{ Math.round(progress * 100) }}%</span>
       </div>
 
-      <!-- 缩略图展示 -->
-      <div v-if="thumbs.length && !loading" class="mt-8">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg text-gray-800 dark:text-gray-200">
-            生成的缩略图 ({{ thumbs.length }} 张)
-          </h3>
-          <button
-            @click="downloadAllThumbs"
-            class="px-4 py-2 text-sm text-white bg-green-600 hover:bg-green-700 rounded"
-          >
-            下载全部
-          </button>
-        </div>
-
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
-          <div
-            v-for="(thumb, index) in thumbs"
-            :key="index"
-            class="text-center cursor-pointer hover:-translate-y-0.5 transition-transform"
-            @click="handleThumbClick(index)"
-          >
-            <img
-              :src="thumb"
-              class="w-40 h-[90px] rounded-md border-2 border-gray-200 hover:border-blue-500 object-cover transition"
-            />
-            <span
-              class="block mt-1 text-xs font-medium text-gray-600 dark:text-gray-400"
-            >
-              {{ formatTime(index + 1) }}
-            </span>
-          </div>
-        </div>
-      </div>
-
       <!-- 错误提示 -->
       <div
         v-if="error"
@@ -154,7 +122,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from "vue";
 import TimeBox from "@/components/TimeBox.vue";
-import { ElMessageBox } from "element-plus";
+import { ElMessageBox, ElMessage } from "element-plus";
 
 // 常量定义
 const THUMBNAIL_WIDTH = 160;
@@ -397,6 +365,45 @@ const addToQueue = async () => {
     { confirmButtonText: "确认", cancelButtonText: "取消" }
   ).catch(() => ({ value: "" }));
   if (!name?.trim()) return;
+};
+/* 裁剪并直接下载 */
+const cropToQueue = async () => {
+  if (!selectedFile.value) return;
+  // 先让用户输入任务名称
+  const { value: taskName } = await ElMessageBox.prompt(
+    "请输入任务名称",
+    "加入处理队列",
+    {
+      confirmButtonText: "确认",
+      cancelButtonText: "取消",
+      inputPlaceholder: "名称",
+    }
+  ).catch(() => ({ value: "" }));
+
+  if (!taskName || !taskName.trim()) {
+    ElMessage.warning("名称不能为空");
+    return;
+  }
+  const inputPath = selectedFile.value.path;
+  const ss = startTime.value;
+  const duration = Math.max(0.1, endTime.value - ss);
+  loading.value = true;
+  const outPath: string = await window.electronAPI.ffmpeg.crop(
+    inputPath,
+    ss,
+    duration
+  );
+  // 读取并触发下载
+  const ab = await window.electronAPI.readFile(outPath);
+  const buffer = new Uint8Array(ab);
+  const filePath = await window.electronAPI.writeFile({
+    name: taskName,
+    buffer: buffer,
+    ext: "mp4",
+  });
+  const taskId = await window.electronAPI.task.add([filePath]);
+  console.log(taskId);
+  ElMessage.success("任务添加成功");
 };
 /* 裁剪并直接下载 */
 const cropAndDownload = async () => {
