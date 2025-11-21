@@ -6,6 +6,16 @@ import { readFile, writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
 import { extractKeyframes, captureFrame, transcode } from "./ffmpeg";
+import { runMyTool } from "./ezip";
+
+ipcMain.handle("tool:run", async (_, args: string[]) => {
+  try {
+    const output = await runMyTool(args);
+    return { success: true, data: output };
+  } catch (e: any) {
+    return { success: false, error: e.message };
+  }
+});
 
 /* 打开文件夹 */
 ipcMain.handle("shell:openPath", (_, p: string) =>
