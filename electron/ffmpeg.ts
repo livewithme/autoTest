@@ -7,11 +7,14 @@ import { promisify } from "util";
 import os from "os";
 import originalFfmpegPath from "ffmpeg-static";
 import originalFfprobePath from "ffprobe-static";
-const exe = process.platform === 'win32' ? '.exe' : '';
+console.log("originalFfmpegPath", originalFfmpegPath);
+console.log("originalFfprobePath", originalFfprobePath);
+const exe = process.platform === "win32" ? ".exe" : "";
 
 // 1. 初始化默认值 (开发环境用)
 let ffmpegPath = originalFfmpegPath;
 let ffprobePath = originalFfprobePath.path;
+console.log("os.platform()", os.platform(), app.isPackaged);
 // 2. 生产环境路径修正 (打包后用)
 if (app.isPackaged) {
   // 推荐使用 app.isPackaged 代替 NODE_ENV 判断
@@ -39,6 +42,16 @@ if (app.isPackaged) {
   } else {
     console.error(`[Main] ❌ FFprobe NOT found at: ${targetFfprobe}`);
   }
+} else {
+  if (ffmpegPath)
+    ffmpegPath = ffmpegPath.replace(
+      "dist-electron",
+      "node_modules/ffmpeg-static"
+    );
+  ffprobePath = ffprobePath.replace(
+    "dist-electron",
+    "node_modules/ffprobe-static"
+  );
 }
 
 console.log("最终 ffmpegPath=======>", ffmpegPath);
@@ -315,7 +328,7 @@ export async function cropSegment(
           // ignore
         }
       }
-    } catch (e) { }
+    } catch (e) {}
   }
   if (!cmd) cmd = "ffmpeg";
 

@@ -99,7 +99,7 @@
       </div>
 
       <!-- 加载状态 -->
-      <div
+      <!-- <div
         v-if="loading"
         class="flex items-center justify-center py-10 text-gray-500"
       >
@@ -107,22 +107,23 @@
           class="w-5 h-5 border-2 border-gray-200 border-t-blue-500 rounded-full animate-spin mr-3"
         ></div>
         <span>生成缩略图中... {{ Math.round(progress * 100) }}%</span>
-      </div>
+      </div> -->
 
       <!-- 错误提示 -->
-      <div
+      <!-- <div
         v-if="error"
         class="mt-4 px-3 py-2 text-center text-sm text-red-700 bg-red-100 border border-red-200 rounded"
       >
         {{ error }}
-      </div>
+      </div> -->
     </div>
   </div>
 </template>
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from "vue";
 import TimeBox from "@/components/TimeBox.vue";
-import { ElMessageBox, ElMessage } from "element-plus";
+import { ElMessageBox, ElMessage, ElLoading } from "element-plus";
+import { ElementLoading } from "element-plus/es/components/loading/src/directive.mjs";
 
 // 常量定义
 const THUMBNAIL_WIDTH = 160;
@@ -139,7 +140,6 @@ const currentThumb = ref("");
 const scrubLeft = ref(0);
 const scrubTime = ref(0);
 const showThumb = ref(false);
-const loading = ref(false);
 const progress = ref(0);
 const error = ref("");
 const currentFile = ref<File | null>(null);
@@ -189,7 +189,10 @@ const handleVideoLoaded = async () => {
 
   // 开始生成缩略图（通过主进程的 ffmpeg）并填充到 timebox 背景
   if (selectedFile.value) {
-    loading.value = true;
+    const loading = ElLoading.service({
+      fullscreen: true,
+      text: "正在生成缩略图...",
+    });
     progress.value = 0;
     try {
       const paths: string[] = await window.electronAPI.ffmpeg.extractKeyframes(
@@ -214,7 +217,7 @@ const handleVideoLoaded = async () => {
       console.error("extractKeyframes failed", e);
       error.value = e?.message || String(e);
     } finally {
-      loading.value = false;
+      loading.close();
       progress.value = 1;
     }
   }
@@ -307,7 +310,6 @@ const cleanup = () => {
   thumbs.value = [];
   currentThumb.value = "";
   showThumb.value = false;
-  loading.value = false;
   progress.value = 0;
   error.value = "";
 };
@@ -389,7 +391,9 @@ const cropToQueue = async () => {
   const inputPath = selectedFile.value.path;
   const ss = startTime.value;
   const duration = Math.max(0.1, endTime.value - ss);
-  loading.value = true;
+  const loading = ElLoading.service({
+    text: "处理中...",
+  });
   const outPath: string = await window.electronAPI.ffmpeg.crop(
     inputPath,
     ss,
@@ -406,6 +410,7 @@ const cropToQueue = async () => {
   const taskId = await window.electronAPI.task.add([filePath]);
   console.log(taskId);
   ElMessage.success("任务添加成功");
+  loading.close();
 };
 /* 裁剪并直接下载 */
 const cropAndDownload = async () => {
@@ -413,8 +418,10 @@ const cropAndDownload = async () => {
   const inputPath = selectedFile.value.path;
   const ss = startTime.value;
   const duration = Math.max(0.1, endTime.value - ss);
+  const loading = ElLoading.service({
+    text: "正在处理中...",
+  });
   try {
-    loading.value = true;
     const outPath: string = await window.electronAPI.ffmpeg.crop(
       inputPath,
       ss,
@@ -444,7 +451,7 @@ const cropAndDownload = async () => {
     console.error("裁剪失败", e);
     error.value = e?.message || String(e) || "裁剪失败";
   } finally {
-    loading.value = false;
+    loading.close();
   }
 };
 </script>
