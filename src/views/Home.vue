@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { onMounted, ref } from "vue";
 import type { ElectronAPI } from "../../electron/preload";
 
 const $api = (window as any).electronAPI as ElectronAPI;
@@ -18,7 +18,7 @@ const maxParallel = ref(2);
 async function load() {
   tasks.value = await $api.task.list();
 }
-let timer = setInterval(load, 800);
+setInterval(load, 800);
 onMounted(async () => {
   load();
   maxParallel.value = await $api.task.setMaxParallel(0); // 读当前值

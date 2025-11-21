@@ -1,39 +1,64 @@
-/**
- * @see https://www.electron.build/configuration/configuration
- */
 {
-  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "com.electron.${name}",
-  "asar": true,
-  "directories": {
-    "output": "release/${version}"
+  $schema: "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  appId: "com.electron.${name}",
+  asar: true,
+  directories: {
+    output: "release/${version}",
   },
-  "files": [
+  files: [
     "dist-electron",
-    "dist"
+    "dist",
+    "node_modules/**/*",
+    // 排除原始文件，防止 ASAR 臃肿
+    "!node_modules/ffprobe-static/bin/**/*",
+    "!node_modules/ffmpeg-static/ffmpeg",
+    "!node_modules/ffmpeg-static/ffmpeg.exe",
   ],
-  "mac": {
-    "artifactName": "${productName}_${version}.${ext}",
-    "target": [
-      "dmg"
-    ],
-    "icon": "public/logo.png"
-  },
-  "win": {
-    "target": [
+  // ⚠️ 移除全局的 extraResources，改为在下方 mac/win 中分别定义
+  mac: {
+    artifactName: "${productName}_${version}.${ext}",
+    target: ["dmg"],
+    icon: "public/logo.png",
+    // 🍎 Mac 专用资源复制配置
+    extraResources: [
       {
-        "target": "nsis",
-        "arch": [
-          "x64"
-        ]
-      }
+        // 明确指定 darwin 目录，不依赖 ${os} 宏
+        // 注意：这里使用 ${arch} 是安全的，它会自动匹配 arm64 或 x64
+        from: "node_modules/ffprobe-static/bin/darwin/${arch}/ffprobe",
+        to: "bin/ffprobe",
+      },
+      {
+        // ffmpeg-static 在 Mac 上直接是 ffmpeg 文件
+        from: "node_modules/ffmpeg-static/ffmpeg",
+        to: "bin/ffmpeg",
+      },
     ],
-    "artifactName": "${productName}_${version}.${ext}"
   },
-  "nsis": {
-    "oneClick": false,
-    "perMachine": false,
-    "allowToChangeInstallationDirectory": true,
-    "deleteAppDataOnUninstall": false
-  }
+  win: {
+    target: [
+      {
+        target: "nsis",
+        arch: ["x64"],
+      },
+    ],
+    artifactName: "${productName}_${version}.${ext}",
+    // 🪟 Windows 专用资源复制配置
+    extraResources: [
+      {
+        // Windows 下路径不同，且带有 .exe
+        from: "node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe",
+        to: "bin/ffprobe.exe",
+      },
+      {
+        from: "node_modules/ffmpeg-static/ffmpeg.exe",
+        to: "bin/ffmpeg.exe",
+      },
+    ],
+  },
+  nsis: {
+    oneClick: false,
+    perMachine: false,
+    allowToChangeInstallationDirectory: true,
+    deleteAppDataOnUninstall: false,
+  },
 }

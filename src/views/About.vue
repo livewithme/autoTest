@@ -99,9 +99,11 @@ function checkUpdate() {
 
 /* 打开外部链接 */
 function openGithub() {
-  window.api?.openExternal("https://github.com/yourname/ezipTools");
+  ElMessage.info("暂未开发");
+  // window.api?.openExternal("https://github.com/yourname/ezipTools");
 }
 function openLogs() {
-  window.api?.openPath("./logs");
+  ElMessage.info("暂未开发");
+  // window.api?.openPath("./logs");
 }
 </script>

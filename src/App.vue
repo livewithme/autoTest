@@ -37,18 +37,3 @@
     </Dock>
   </div>
 </template>
-
-<script setup lang="ts">
-import { useI18n } from "vue-i18n";
-import { useAppStore } from "@/stores/user";
-
-/* ====== i18n ====== */
-const { locale } = useI18n();
-function toggleLang() {
-  locale.value = locale.value === "zh-CN" ? "en-US" : "zh-CN";
-  localStorage.setItem("lang", locale.value);
-}
-
-/* ====== Pinia ====== */
-const app = useAppStore();
-</script>

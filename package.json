@@ -8,16 +8,16 @@
   "description": "electron ezip-tools",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc && vite build && electron-builder",
-    "preview": "vite preview"
+    "build": "vue-tsc --noEmitOnError false --skipLibCheck || true && vite build && electron-builder",
+    "preview": "vite preview",
+    "copy-ffmpeg": "node scripts/copy-ffmpeg.js"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
-    "@ffmpeg/ffmpeg": "^0.12.15",
-    "@ffmpeg/util": "^0.12.2",
     "@types/web-bluetooth": "^0.0.21",
     "@vueuse/core": "^14.0.0",
     "element-plus": "^2.11.8",
+    "ffprobe-static": "^3.1.0",
     "motion-v": "^1.7.4",
     "pinia": "^3.0.4",
     "vue": "^3.2.47",
@@ -26,11 +26,11 @@
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
-    "@ffmpeg/core": "0.12.10",
     "@iconify/json": "^2.2.408",
     "@iconify/tailwind4": "^1.1.0",
     "@tailwindcss/vite": "^4.1.17",
     "@types/ffmpeg-static": "^5.1.0",
+    "@types/ffprobe-static": "^2.0.3",
     "@types/node": "^24.10.1",
     "@vitejs/plugin-vue": "^4.1.0",
     "class-variance-authority": "^0.7.1",

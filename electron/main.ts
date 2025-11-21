@@ -1,11 +1,11 @@
-import { app, BrowserWindow, ipcMain, shell, dialog } from "electron";
+import { app, BrowserWindow, ipcMain, shell, dialog, protocol } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
 import { readFile, writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
-import { extractKeyframes, captureFrame } from "./ffmpeg";
+import { extractKeyframes, captureFrame, transcode } from "./ffmpeg";
 
 /* 打开文件夹 */
 ipcMain.handle("shell:openPath", (_, p: string) =>
@@ -67,28 +67,43 @@ interface Task {
 const tasks = new Map<string, Task>();
 
 /* ====== 2. 调度器 ====== */
-function next() {
+async function next() {
+  // 如果队列空或达到最大并发，停止
   if (!queue.length || running >= MAX_PARALLEL) return;
+
   running++;
   const job = queue.shift()!;
   const task = tasks.get(job.id)!;
+
   task.status = "running";
-  const cp = spawn("ffmpeg", ["-i", job.input, job.output, "-y"], {
-    windowsHide: true,
-  });
-  cp.on("close", (code) => {
-    running--;
-    task.status = code === 0 ? "success" : "error";
+
+  // 通知前端状态变更 (可选，如果需要实时进度更新)
+  // win?.webContents.send('task-update', task);
+
+  try {
+    console.log(`[Task] Starting task ${task.id}`);
+
+    // ✅ 使用 ffmpeg.ts 中封装好的 transcode 函数
+    // 这会自动处理路径修正和权限问题
+    await transcode(job.input, job.output);
+
+    task.status = "success";
     task.output = job.output;
+    console.log(`[Task] Finished task ${task.id}`);
+
+    // 任务完成，resolve Promise
     job.resolve(task);
-    next(); // 继续消费
-  });
-  cp.on("error", () => {
-    running--;
+  } catch (error: any) {
+    console.error(`[Task] Failed task ${task.id}:`, error);
     task.status = "error";
+
+    // 即使失败也要 resolve (或者 reject，看你前端怎么处理)
     job.resolve(task);
+  } finally {
+    running--;
+    // 递归处理下一个
     next();
-  });
+  }
 }
 
 /* ====== 3. ipc 接口 ====== */
@@ -189,6 +204,7 @@ ipcMain.handle(
     return out;
   }
 );
+
 // The built directory structure
 //
 // ├─┬─┬ dist
@@ -197,21 +213,89 @@ ipcMain.handle(
 // │ ├─┬ dist-electron
 // │ │ ├── main.js
 // │ │ └── preload.js
-// │
+//
 process.env.DIST = path.join(__dirname, "../dist");
 process.env.PUBLIC = app.isPackaged
   ? process.env.DIST
   : path.join(process.env.DIST, "../public");
+process.env.VITE_PUBLIC = process.env.PUBLIC;
 
 let win: BrowserWindow | null;
 // 🚧 Use ['ENV_NAME'] avoid vite:define plugin - Vite@2.x
 const VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
 
+/* 1. 必须在 ready 之前注册，否则协议不生效 */
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "app",
+    privileges: {
+      secure: true,
+      standard: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);
+
 function createWindow() {
+  // 注册自定义协议
+  protocol.registerFileProtocol("app", (request, callback) => {
+    const url = request.url.substring(6); // 移除 "app://"
+    let pathname = path.normalize(url);
+
+    // 在开发模式下，从 public 目录提供服务
+    // 在生产模式下，从 dist 目录提供服务
+    let filePath: string;
+
+    if (app.isPackaged) {
+      // 生产模式：从 app.asar/dist 加载
+      filePath = path.join(__dirname, "..", "dist", pathname);
+    } else {
+      // 开发模式：从 dist 目录加载
+      filePath = path.join(process.env.DIST, pathname);
+    }
+
+    // 确保路径安全，防止目录遍历攻击
+    if (
+      !filePath.startsWith(
+        app.isPackaged ? path.join(__dirname, "..") : process.env.DIST
+      )
+    ) {
+      console.error("非法路径访问:", filePath);
+      callback({ error: -3 }); // ACCESS_DENIED
+      return;
+    }
+
+    // 如果请求的是目录，默认返回 index.html
+    if (filePath.endsWith(path.sep)) {
+      filePath = path.join(filePath, "index.html");
+    }
+
+    // 检查文件是否存在
+    fs.access(filePath, fs.constants.F_OK, (err) => {
+      if (err) {
+        console.error("文件不存在:", filePath);
+        // 如果文件不存在，返回 index.html（用于 SPA 路由）
+        const fallbackPath = path.join(
+          app.isPackaged
+            ? path.join(__dirname, "..", "dist")
+            : process.env.DIST,
+          "index.html"
+        );
+        callback({ path: fallbackPath });
+      } else {
+        callback({ path: filePath });
+      }
+    });
+  });
+
   win = new BrowserWindow({
-    icon: path.join(process.env.PUBLIC, "electron-vite.animate.svg"),
+    icon: path.join(process.env.VITE_PUBLIC, "electron-vite.animate.svg"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true, // 确保启用 web 安全
     },
   });
 
@@ -222,9 +306,11 @@ function createWindow() {
 
   if (VITE_DEV_SERVER_URL) {
     win.loadURL(VITE_DEV_SERVER_URL);
+    // 开发模式下打开开发者工具
+    win.webContents.openDevTools();
   } else {
-    // win.loadFile('dist/index.html')
-    win.loadFile(path.join(process.env.DIST, "index.html"));
+    // 生产模式使用 app 协议
+    win.loadURL("app://./index.html");
   }
 }
 
@@ -235,4 +321,17 @@ app.on("window-all-closed", async () => {
   }
 });
 
-app.whenReady().then(createWindow);
+app.on("ready", createWindow);
+
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
+});
+
+// 确保在应用退出时清理资源
+app.on("before-quit", () => {
+  // 清理任务队列
+  tasks.clear();
+  queue.length = 0;
+});

@@ -1,9 +1,46 @@
-import { spawn } from "child_process";
-import ffmpegPath from "ffmpeg-static";
+import { spawn } from "child_process"; // 引入 chmod
+import { app } from "electron"; // 确保引入 app
+const chmod = promisify(fs.chmod);
 import path from "path";
 import fs from "fs";
 import { promisify } from "util";
 import os from "os";
+import originalFfmpegPath from "ffmpeg-static";
+import originalFfprobePath from "ffprobe-static";
+// 1. 初始化默认值 (开发环境用)
+let ffmpegPath = originalFfmpegPath;
+let ffprobePath = originalFfprobePath.path;
+// 2. 生产环境路径修正 (打包后用)
+if (app.isPackaged) {
+  // 推荐使用 app.isPackaged 代替 NODE_ENV 判断
+  const resourcesPath = process.resourcesPath; // 通常是 /Applications/xxx.app/Contents/Resources
+  const binDir = path.join(resourcesPath, "bin");
+
+  const isWin = process.platform === "win32";
+  const executableName = isWin ? ".exe" : "";
+
+  // 🎯 关键：直接指向 bin 根目录，不要加 arch 子目录
+  const targetFfmpeg = path.join(binDir, `ffmpeg${executableName}`);
+  const targetFfprobe = path.join(binDir, `ffprobe${executableName}`);
+
+  // 3. 检查并赋值
+  if (fs.existsSync(targetFfmpeg)) {
+    ffmpegPath = targetFfmpeg;
+    console.log(`[Main] ✅ FFmpeg found at: ${ffmpegPath}`);
+  } else {
+    console.error(`[Main] ❌ FFmpeg NOT found at: ${targetFfmpeg}`);
+  }
+
+  if (fs.existsSync(targetFfprobe)) {
+    ffprobePath = targetFfprobe;
+    console.log(`[Main] ✅ FFprobe found at: ${ffprobePath}`);
+  } else {
+    console.error(`[Main] ❌ FFprobe NOT found at: ${targetFfprobe}`);
+  }
+}
+
+console.log("最终 ffmpegPath=======>", ffmpegPath);
+console.log("最终 ffprobePath======>", ffprobePath);
 
 const mkdtemp = promisify(fs.mkdtemp);
 const mkdir = promisify(fs.mkdir);
@@ -11,7 +48,23 @@ const mkdir = promisify(fs.mkdir);
 function ensureDir(dir: string) {
   return mkdir(dir, { recursive: true });
 }
+// ⭐ 新增：确保二进制文件具有执行权限
+async function ensureExecutable(filePath: string) {
+  if (process.platform === "win32") {
+    // Windows usually relies on the .exe extension, no need for chmod
+    return;
+  }
 
+  try {
+    // 尝试添加 0o755 权限 (rwxr-xr-x)
+    await chmod(filePath, 0o755);
+    console.log(`Executable permission set for: ${filePath}`);
+  } catch (e) {
+    // 如果文件不存在或不是文件，会抛出错误
+    console.warn(`Could not set executable permission on ${filePath}:`, e);
+    // 忽略错误，让后续的 spawn 失败来抛出原始错误
+  }
+}
 function spawnPromise(cmd: string, args: string[], opts: any = {}) {
   return new Promise<{ code: number | null; stdout: string; stderr: string }>(
     (resolve, reject) => {
@@ -34,6 +87,8 @@ export async function extractKeyframes(
   input: string,
   opts?: { outputDir?: string; pattern?: string }
 ): Promise<string[]> {
+  console.log("最终 ffmpegPath=======>", ffmpegPath);
+  console.log("最终 ffprobePath======>", ffprobePath);
   // determine ffmpeg command: prefer ffmpeg-static, fall back to system 'ffmpeg'
   const candidates = [] as string[];
   if (ffmpegPath) candidates.push(ffmpegPath as string);
@@ -49,27 +104,69 @@ export async function extractKeyframes(
           break;
         } catch (err) {
           // not executable, skip
+          console.warn(`${c} is not executable`);
         }
       }
     } catch (e) {
       // ignore
+      console.warn(e);
     }
   }
   // 获取视频时长（秒）
-  const probeArgs = [
-    "-v",
-    "error",
-    "-show_entries",
-    "format=duration",
-    "-of",
-    "csv=p=0",
-    input,
-  ];
-  const probeRes = await spawnPromise("ffprobe", probeArgs);
-  if (probeRes.code !== 0) {
-    throw new Error(`ffprobe failed: ${probeRes.stderr}`);
+  async function probeDuration(inputPath: string, ffmpegCmd: string) {
+    const probeArgs = [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration",
+      "-of",
+      "csv=p=0",
+      inputPath,
+    ];
+
+    // First try ffprobe-static (bundled) then system ffprobe
+    const probeCandidates: string[] = [];
+    if (ffprobePath) probeCandidates.push(ffprobePath as string);
+    probeCandidates.push("ffprobe");
+    for (const pc of probeCandidates) {
+      if (pc === ffprobePath && ffprobePath) {
+        // 🚨 关键修复：确保打包后的 ffprobe 文件有执行权限
+        await ensureExecutable(ffprobePath);
+      }
+      try {
+        const probeRes = await spawnPromise(pc, probeArgs);
+        if (probeRes && probeRes.code === 0) {
+          const v = parseFloat(probeRes.stdout.trim());
+          if (!isNaN(v)) return v;
+        }
+      } catch (e) {
+        // could be ENOENT or other spawn error — try next candidate
+        console.error(e);
+      }
+    }
+
+    // Fallback: use ffmpeg to probe and parse stderr for Duration: HH:MM:SS.xx
+    try {
+      const res = await spawnPromise(ffmpegCmd, ["-i", inputPath]);
+      const stderr = res.stderr || "";
+      const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+\.\d+)/);
+      if (m) {
+        const hh = Number(m[1]);
+        const mm = Number(m[2]);
+        const ss = Number(m[3]);
+        return hh * 3600 + mm * 60 + ss;
+      }
+    } catch (e) {
+      // ignore and throw below
+      console.error(e);
+    }
+
+    throw new Error(
+      "Cannot determine media duration: ffprobe not found or failed, and ffmpeg fallback failed. Please ensure `ffprobe` is available on PATH or add `ffprobe-static` to the app and unpack binaries when packaging."
+    );
   }
-  const duration = parseFloat(probeRes.stdout.trim());
+
+  const duration = await probeDuration(input, cmd || "ffmpeg");
   console.log("duration", duration);
   // Calculate optimal keyframe count and interval
   const maxKeyframes = 20;
@@ -147,6 +244,10 @@ export async function captureFrame(
   for (const c of candidates) {
     try {
       if (fs.existsSync(c)) {
+        // 🚨 关键修复：确保打包后的 ffmpeg 文件有执行权限
+        if (c === ffmpegPath) {
+          await ensureExecutable(c);
+        }
         try {
           fs.accessSync(c, fs.constants.X_OK);
           cmd = c;
@@ -244,6 +345,34 @@ export async function cropSegment(
     throw new Error(`ffmpeg crop failed: ${res.stderr || res.stdout}`);
   }
   return out;
+}
+
+/**
+ * 通用转码函数
+ * 使用修正后的 ffmpegPath 和权限逻辑
+ */
+export async function transcode(input: string, output: string): Promise<void> {
+  // 1. 确定命令路径
+  let cmd = ffmpegPath;
+
+  // 2. 权限检查与回退
+  if (cmd && fs.existsSync(cmd)) {
+    await ensureExecutable(cmd);
+  } else {
+    console.warn("[FFmpeg] Falling back to global 'ffmpeg'");
+    cmd = "ffmpeg";
+  }
+
+  // 3. 参数构建 (这里是最简单的转码，你可以根据需求扩展)
+  const args = ["-i", input, output, "-y"];
+
+  // 4. 执行
+  console.log(`[FFmpeg] Running: ${cmd} ${args.join(" ")}`);
+  const res = await spawnPromise(cmd, args);
+
+  if (res.code !== 0) {
+    throw new Error(`Transcode failed: ${res.stderr || res.stdout}`);
+  }
 }
 
 export default {
