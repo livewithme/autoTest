@@ -1,6 +1,6 @@
 {
   $schema: "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  appId: "com.electron.${name}",
+  appId: "com.electron.ezip-tools",
   asar: true,
   directories: {
     output: "release/${version}",
@@ -46,7 +46,7 @@
         arch: ["x64"],
       },
     ],
-    icon: "public/logo.png",
+    icon:"public/favicon.ico",
     artifactName: "${productName}_${version}.${ext}",
     // 🪟 Windows 专用资源复制配置
     extraResources: [

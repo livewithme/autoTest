@@ -7,6 +7,8 @@ import { promisify } from "util";
 import os from "os";
 import originalFfmpegPath from "ffmpeg-static";
 import originalFfprobePath from "ffprobe-static";
+const exe = process.platform === 'win32' ? '.exe' : '';
+
 // 1. 初始化默认值 (开发环境用)
 let ffmpegPath = originalFfmpegPath;
 let ffprobePath = originalFfprobePath.path;
@@ -92,7 +94,7 @@ export async function extractKeyframes(
   // determine ffmpeg command: prefer ffmpeg-static, fall back to system 'ffmpeg'
   const candidates = [] as string[];
   if (ffmpegPath) candidates.push(ffmpegPath as string);
-  candidates.push("ffmpeg");
+  candidates.push(`ffmpeg${exe}`);
   let cmd: string | null = null;
   for (const c of candidates) {
     try {
@@ -127,7 +129,7 @@ export async function extractKeyframes(
     // First try ffprobe-static (bundled) then system ffprobe
     const probeCandidates: string[] = [];
     if (ffprobePath) probeCandidates.push(ffprobePath as string);
-    probeCandidates.push("ffprobe");
+    probeCandidates.push(`ffprobe${exe}`);
     for (const pc of probeCandidates) {
       if (pc === ffprobePath && ffprobePath) {
         // 🚨 关键修复：确保打包后的 ffprobe 文件有执行权限
@@ -239,7 +241,7 @@ export async function captureFrame(
   // determine ffmpeg command (see extractKeyframes)
   const candidates = [] as string[];
   if (ffmpegPath) candidates.push(ffmpegPath as string);
-  candidates.push("ffmpeg");
+  candidates.push(`ffmpeg${exe}`);
   let cmd: string | null = null;
   for (const c of candidates) {
     try {
@@ -300,7 +302,7 @@ export async function cropSegment(
 ): Promise<string> {
   const candidates = [] as string[];
   if (ffmpegPath) candidates.push(ffmpegPath as string);
-  candidates.push("ffmpeg");
+  candidates.push(`ffmpeg${exe}`);
   let cmd: string | null = null;
   for (const c of candidates) {
     try {
@@ -313,7 +315,7 @@ export async function cropSegment(
           // ignore
         }
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   if (!cmd) cmd = "ffmpeg";
 
