@@ -220,7 +220,7 @@ function useLoading() {
       <div class="ripple-circle"></div>
     </div>
     <div class="loading-content">
-      <img src="/public/logo.png" alt="Logo" class="${className}"/>
+      <img src="/public/welcome.png" alt="Logo" class="${className}"/>
       <div class="loading-text">Loading...</div>
     </div>
   `;
