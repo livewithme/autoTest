@@ -33,10 +33,10 @@
         to: "bin/ffmpeg",
       },
       // 👇 新增：打包你自己的工具
-      {
-        from: "resources/tools/mac/my-tool",
-        to: "bin/my-tool",
-      },
+      //{
+      //  from: "resources/tools/mac/my-tool",
+      //  to: "bin/my-tool",
+      //},
     ],
   },
   win: {
@@ -46,6 +46,7 @@
         arch: ["x64"],
       },
     ],
+    icon: "public/logo.png",
     artifactName: "${productName}_${version}.${ext}",
     // 🪟 Windows 专用资源复制配置
     extraResources: [
@@ -59,10 +60,10 @@
         to: "bin/ffmpeg.exe",
       },
       // 👇 新增：打包你自己的工具
-      {
-        from: "resources/tools/win/my-tool.exe",
-        to: "bin/my-tool.exe",
-      },
+      //{
+      //  from: "resources/tools/win/my-tool.exe",
+      //  to: "bin/my-tool.exe",
+      //},
     ],
   },
   nsis: {
