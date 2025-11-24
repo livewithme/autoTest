@@ -16,6 +16,7 @@
   ],
   // ⚠️ 移除全局的 extraResources，改为在下方 mac/win 中分别定义
   mac: {
+    identity: null,
     artifactName: "${productName}_${version}.${ext}",
     target: ["dmg"],
     icon: "public/logo.png",
