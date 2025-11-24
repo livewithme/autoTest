@@ -39,8 +39,8 @@ importers:
         specifier: ^9.14.5
         version: 9.14.5(vue@3.5.13(typescript@5.8.3))
       vue-router:
-        specifier: ^4.6.3
-        version: 4.6.3(vue@3.5.13(typescript@5.8.3))
+        specifier: ^4.0.13
+        version: 4.0.13(vue@3.5.13(typescript@5.8.3))
     devDependencies:
       '@iconify/json':
         specifier: ^2.2.408
@@ -60,6 +60,9 @@ importers:
       '@types/node':
         specifier: ^24.10.1
         version: 24.10.1
+      '@types/vue-router':
+        specifier: ^2.0.0
+        version: 2.0.0(vue@3.5.13(typescript@5.8.3))
       '@vitejs/plugin-vue':
         specifier: ^4.1.0
         version: 4.6.2(vite@5.4.21(@types/node@24.10.1)(lightningcss@1.30.2)(sass-embedded@1.93.3)(sass@1.93.3))(vue@3.5.13(typescript@5.8.3))
@@ -806,6 +809,10 @@ packages:
 
   '@types/verror@1.10.11':
     resolution: {integrity: sha512-RlDm9K7+o5stv0Co8i8ZRGxDbrTxhJtgjqjFyVh/tXQyl/rYtTKlnTvZ88oSTeYREWurwx20Js4kTuKCsFkUtg==}
+
+  '@types/vue-router@2.0.0':
+    resolution: {integrity: sha512-E454lQ6tp9ftVWdZ8VGZpRcIV4YeqVAcx/uifl3P1GGwscYsxOFdYfgIuKasKO0Fm6Np2JM/L378D3bcRQE9hg==}
+    deprecated: This is a stub types definition for vue-router (https://github.com/vuejs/vue-router). ecmarkup provides its own type definitions, so you don\'t need @types/ecmarkup installed!
 
   '@types/web-bluetooth@0.0.16':
     resolution: {integrity: sha512-oh8q2Zc32S6gd/j50GowEjKLoOVOwHP/bWVjKJInBwQqdOYMdPrf1oVlelTlyfFK3CKxL1uahMDAr+vy8T7yMQ==}
@@ -2681,6 +2688,11 @@ packages:
     peerDependencies:
       vue: ^3.0.0
 
+  vue-router@4.0.13:
+    resolution: {integrity: sha512-LmXrC+BkDRLak+d5xTMgUYraT3Nj0H/vCbP+7usGvIl9Viqd1UP6AsP0i69pSbn9O0dXK/xCdp4yPw21HqV9Jw==}
+    peerDependencies:
+      vue: ^3.2.0
+
   vue-router@4.6.3:
     resolution: {integrity: sha512-ARBedLm9YlbvQomnmq91Os7ck6efydTSpRP3nuOKCvgJOHNrhRoJDSKtee8kcL1Vf7nz6U+PMBL+hTvR3bTVQg==}
     peerDependencies:
@@ -3349,6 +3361,12 @@ snapshots:
 
   '@types/verror@1.10.11':
     optional: true
+
+  '@types/vue-router@2.0.0(vue@3.5.13(typescript@5.8.3))':
+    dependencies:
+      vue-router: 4.6.3(vue@3.5.13(typescript@5.8.3))
+    transitivePeerDependencies:
+      - vue
 
   '@types/web-bluetooth@0.0.16': {}
 
@@ -5336,6 +5354,11 @@ snapshots:
     dependencies:
       '@intlify/core-base': 9.14.5
       '@intlify/shared': 9.14.5
+      '@vue/devtools-api': 6.6.4
+      vue: 3.5.13(typescript@5.8.3)
+
+  vue-router@4.0.13(vue@3.5.13(typescript@5.8.3)):
+    dependencies:
       '@vue/devtools-api': 6.6.4
       vue: 3.5.13(typescript@5.8.3)
 
