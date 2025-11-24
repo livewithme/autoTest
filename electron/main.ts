@@ -7,7 +7,7 @@ import { join } from "path";
 import { tmpdir } from "os";
 import { extractKeyframes, captureFrame, transcode } from "./ffmpeg";
 import { runMyTool } from "./ezip";
-
+// NOTE: 自定义命令行
 ipcMain.handle("tool:run", async (_, args: string[]) => {
   try {
     const output = await runMyTool(args);
@@ -16,11 +16,11 @@ ipcMain.handle("tool:run", async (_, args: string[]) => {
     return { success: false, error: e.message };
   }
 });
-
 /* 打开文件夹 */
 ipcMain.handle("shell:openPath", (_, p: string) =>
   shell.openPath(path.dirname(p))
 );
+// NOTE: 读取文件
 ipcMain.handle("fs:readFile", async (_, filePath: string) => {
   const buf = await readFile(filePath);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
@@ -75,7 +75,6 @@ interface Task {
   filePath: string;
 }
 const tasks = new Map<string, Task>();
-
 /* ====== 2. 调度器 ====== */
 async function next() {
   // 如果队列空或达到最大并发，停止
@@ -115,7 +114,6 @@ async function next() {
     next();
   }
 }
-
 /* ====== 3. ipc 接口 ====== */
 ipcMain.handle("task:add", async (_, filePaths: string[]) => {
   filePaths.forEach((p) => {
@@ -131,14 +129,11 @@ ipcMain.handle("task:add", async (_, filePaths: string[]) => {
   });
   return Array.from(tasks.values());
 });
-
 ipcMain.handle("task:remove", (_, id: string) => {
   tasks.delete(id);
   return Array.from(tasks.values());
 });
-
 ipcMain.handle("task:list", () => Array.from(tasks.values()));
-
 ipcMain.handle("task:run", async (_, id: string) => {
   const t = tasks.get(id)!;
   if (t.status !== "waiting") return t;
@@ -168,20 +163,17 @@ ipcMain.handle("task:run", async (_, id: string) => {
     next();
   });
 });
-
 ipcMain.handle("task:clear", () => {
   tasks.clear();
   queue.length = 0;
   running = 0;
   return [];
 });
-
 /* ====== 4. 动态改并发 ====== */
 ipcMain.handle("task:setMaxParallel", (_, n: number) => {
   if (n > 0) (global as any).MAX_PARALLEL = n;
   return (global as any).MAX_PARALLEL || MAX_PARALLEL;
 });
-
 /* ====== ffmpeg helpers (exposed via ipc) ====== */
 ipcMain.handle(
   "ffmpeg:extractKeyframes",
@@ -192,7 +184,6 @@ ipcMain.handle(
     return files;
   }
 );
-
 ipcMain.handle(
   "ffmpeg:captureFrame",
   async (_, inputPath: string, timeSec: number, opts?: { output?: string }) => {
@@ -201,7 +192,6 @@ ipcMain.handle(
     return out;
   }
 );
-
 ipcMain.handle(
   "ffmpeg:cropSegment",
   async (
@@ -218,7 +208,6 @@ ipcMain.handle(
     return out;
   }
 );
-
 // The built directory structure
 //
 // ├─┬─┬ dist
