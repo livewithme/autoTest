@@ -8,10 +8,11 @@ const MAX_RECONNECT_DELAY = 64000; // 最大重连延迟64秒
 
 // 连接选项
 const options: any = {
+  clientId: "electron-mqtt-client" + require("crypto").randomUUID(),
   reconnectPeriod: 0, // 禁用自动重连，我们自己实现更精确的控制
   connectTimeout: 30000, // 30秒连接超时
 };
-
+console.log(`${JSON.stringify(options)} MQTT: connecting...`);
 async function connect(): Promise<void> {
   // 使用 Node 的 require 在运行时加载 mqtt，避免打包或浏览器版本在模块加载时触发对 navigator 的引用
   const require = createRequire(import.meta.url);
@@ -44,8 +45,8 @@ async function connect(): Promise<void> {
     handleDisconnect();
   });
 
-  c.on("close", () => {
-    console.log("MQTT 连接已关闭");
+  c.on("close", (e: any) => {
+    console.log("MQTT 连接已关闭", JSON.stringify(e));
     handleDisconnect();
   });
 
