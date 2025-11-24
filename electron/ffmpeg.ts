@@ -20,13 +20,9 @@ if (app.isPackaged) {
   // 推荐使用 app.isPackaged 代替 NODE_ENV 判断
   const resourcesPath = process.resourcesPath; // 通常是 /Applications/xxx.app/Contents/Resources
   const binDir = path.join(resourcesPath, "bin");
-
-  const isWin = process.platform === "win32";
-  const executableName = isWin ? ".exe" : "";
-
   // 🎯 关键：直接指向 bin 根目录，不要加 arch 子目录
-  const targetFfmpeg = path.join(binDir, `ffmpeg${executableName}`);
-  const targetFfprobe = path.join(binDir, `ffprobe${executableName}`);
+  const targetFfmpeg = path.join(binDir, `ffmpeg${exe}`);
+  const targetFfprobe = path.join(binDir, `ffprobe${exe}`);
 
   // 3. 检查并赋值
   if (fs.existsSync(targetFfmpeg)) {
