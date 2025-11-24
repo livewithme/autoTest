@@ -53,5 +53,14 @@ export default defineConfig(({ command, mode }) => {
       ]),
       renderer(),
     ],
+    server: {
+      proxy: {
+        "/api": {
+          target: "http://10.23.10.196:8217",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api/, ""),
+        },
+      },
+    },
   };
 });

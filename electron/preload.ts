@@ -1,3 +1,4 @@
+import { subscribe } from "diagnostics_channel";
 import { contextBridge, ipcRenderer } from "electron";
 export const api = {
   task: {
@@ -63,6 +64,10 @@ export const api = {
       ipcRenderer.on("mqtt:message", subscription);
       return () => ipcRenderer.removeListener("mqtt:message", subscription);
     },
+    subscribe: (topic: string | string[]) =>
+      ipcRenderer.invoke("mqtt:subscribe", topic),
+    unsubscribe: (topic: string | string[]) =>
+      ipcRenderer.invoke("mqtt:unsubscribe", topic),
   },
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
