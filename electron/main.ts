@@ -304,7 +304,7 @@ function createWindow() {
   });
 
   win = new BrowserWindow({
-    icon: path.join(process.env.VITE_PUBLIC, "electron-vite.animate.svg"),
+    icon: path.join(process.env.VITE_PUBLIC ?? "", "electron-vite.animate.svg"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
