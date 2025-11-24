@@ -218,14 +218,14 @@ async function loadMqttModule() {
 // 设置回调监听
 ipcMain.handle("mqtt:connect", async () => {
   try {
-    const mod = await loadMqttModule();
-    await mod.connect();
-    mod.setListener(async (topic: string, message: string) => {
-      console.log("mqtt message", topic, message);
-      const windows = BrowserWindow.getAllWindows();
-      windows.forEach((window) => {
-        window.webContents.send("mqtt:message", topic, message);
-      });
+    const { connect, onMessage } = await loadMqttModule();
+    await connect();
+    onMessage((topic: string, message: string) => {
+      console.log("主进程收到MQTT消息，转发到渲染进程:", topic, message);
+      // 将消息通过IPC发送到渲染进程
+      if (win && !win.isDestroyed()) {
+        win.webContents.send("mqtt:message", topic, message);
+      }
     });
     // 不返回不可克隆的客户端对象，返回简单成功标识
     return { success: true };

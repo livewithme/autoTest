@@ -102,3 +102,22 @@ html.light {
 .scrollbar-none::-webkit-scrollbar {
   display: none; /* Safari and Chrome */
 }
+
+@layer components {
+  /* 整个滚动条 */
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  } /* 隐藏 */
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  /* 滑块 */
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-gray-400 rounded-full;
+  }
+  /* 轨道 */
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-gray-100;
+  }
+}

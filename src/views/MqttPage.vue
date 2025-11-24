@@ -3,7 +3,7 @@
     <div
       class="flex justify-between items-center mb-4 pb-2 border-b border-gray-200"
     >
-      <h2 class="text-xl font-bold text-gray-800">MQTT 聊天室</h2>
+      <h2 class="text-xl font-bold text-gray-800">MQTT 日志记录</h2>
       <div class="flex items-center">
         <div
           class="w-3 h-3 rounded-full mr-2"
@@ -17,7 +17,7 @@
 
     <div
       ref="messagesContainer"
-      class="flex-1 overflow-y-auto p-4 bg-white rounded-lg shadow mb-4"
+      class="flex-1 overflow-y-auto p-4 bg-white rounded-lg shadow mb-4 scrollbar scrollbar-thin"
     >
       <div
         v-for="message in messages"
@@ -33,10 +33,15 @@
               : 'bg-gray-100 text-gray-800 rounded-tl-none'
           "
         >
-          <div class="text-xs font-semibold text-gray-500 mb-1">
-            {{ message.topic }} • {{ formatTime(message.timestamp) }}
+          <div class="text-xs font-semibold text-gray-500 mb-1 truncate">
+            {{ message.topic }}
           </div>
-          <div class="text-sm whitespace-pre-wrap">{{ message.content }}</div>
+          <div class="text-sm font-semibold whitespace-pre-wrap">
+            {{ message.content }}
+          </div>
+          <div class="text-xs font-semibold text-gray-400 mt-1">
+            {{ formatTime(message.timestamp) }}
+          </div>
         </div>
       </div>
     </div>

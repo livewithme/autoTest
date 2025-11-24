@@ -25,7 +25,7 @@ importers:
         version: 3.1.0
       motion-v:
         specifier: ^1.7.4
-        version: 1.7.4(@vueuse/core@14.0.0(vue@3.5.13(typescript@5.8.3)))(vue@3.5.13(typescript@5.8.3))
+        version: 1.7.4(@vueuse/core@14.0.0(vue@3.5.13(typescript@5.8.3)))(react@19.2.0)(vue@3.5.13(typescript@5.8.3))
       mqtt:
         specifier: ^5.14.1
         version: 5.14.1
@@ -2220,6 +2220,10 @@ packages:
   rc9@2.1.2:
     resolution: {integrity: sha512-btXCnMmRIBINM2LDZoEmOogIZU7Qe7zn4BpomSKZ/ykbLObuBdvG+mFq11DL6fjH1DRwHhrlgtYWG96bJiC7Cg==}
 
+  react@19.2.0:
+    resolution: {integrity: sha512-tmbWg6W31tQLeB5cdIBOicJDJRR2KzXsV7uSK9iNfLWQ5bIZfxuPEHp7M8wiHyHnn0DD1i7w3Zmin0FtkrwoCQ==}
+    engines: {node: '>=0.10.0'}
+
   read-config-file@6.2.0:
     resolution: {integrity: sha512-gx7Pgr5I56JtYz+WuqEbQHj/xWo+5Vwua2jhb1VwM4Wid5PqYmZ4i00ZB0YEGIfkVBsCv9UrjgyqCiQfS/Oosg==}
     engines: {node: '>=12.0.0'}
@@ -4379,11 +4383,13 @@ snapshots:
       hasown: 2.0.2
       mime-types: 2.1.35
 
-  framer-motion@12.23.12:
+  framer-motion@12.23.12(react@19.2.0):
     dependencies:
       motion-dom: 12.23.12
       motion-utils: 12.23.6
       tslib: 2.8.1
+    optionalDependencies:
+      react: 19.2.0
 
   fs-extra@10.1.0:
     dependencies:
@@ -4834,10 +4840,10 @@ snapshots:
 
   motion-utils@12.23.6: {}
 
-  motion-v@1.7.4(@vueuse/core@14.0.0(vue@3.5.13(typescript@5.8.3)))(vue@3.5.13(typescript@5.8.3)):
+  motion-v@1.7.4(@vueuse/core@14.0.0(vue@3.5.13(typescript@5.8.3)))(react@19.2.0)(vue@3.5.13(typescript@5.8.3)):
     dependencies:
       '@vueuse/core': 14.0.0(vue@3.5.13(typescript@5.8.3))
-      framer-motion: 12.23.12
+      framer-motion: 12.23.12(react@19.2.0)
       hey-listen: 1.0.8
       motion-dom: 12.23.12
       vue: 3.5.13(typescript@5.8.3)
@@ -5026,6 +5032,9 @@ snapshots:
     dependencies:
       defu: 6.1.4
       destr: 2.0.5
+
+  react@19.2.0:
+    optional: true
 
   read-config-file@6.2.0:
     dependencies:
