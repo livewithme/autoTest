@@ -49,6 +49,21 @@ export const api = {
         opts
       ) as Promise<string>,
   },
+  mqtt: {
+    publish: (topic: string, message: string) =>
+      ipcRenderer.invoke("mqtt:publish", topic, message),
+    getClient: () => ipcRenderer.invoke("mqtt:getClient"),
+    connect: () => ipcRenderer.invoke("mqtt:connect"),
+    onMessage: (listener: (topic: string, message: string) => void) => {
+      const subscription = (
+        _event: Electron.IpcRendererEvent,
+        topic: string,
+        message: string
+      ) => listener(topic, message);
+      ipcRenderer.on("mqtt:message", subscription);
+      return () => ipcRenderer.removeListener("mqtt:message", subscription);
+    },
+  },
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;

@@ -208,6 +208,59 @@ ipcMain.handle(
     return out;
   }
 );
+let mqttModule: any = null;
+async function loadMqttModule() {
+  if (!mqttModule) {
+    mqttModule = await import("./mqtt");
+  }
+  return mqttModule;
+}
+// 设置回调监听
+ipcMain.handle("mqtt:connect", async () => {
+  try {
+    const mod = await loadMqttModule();
+    await mod.connect();
+    mod.setListener(async (topic: string, message: string) => {
+      console.log("mqtt message", topic, message);
+      const windows = BrowserWindow.getAllWindows();
+      windows.forEach((window) => {
+        window.webContents.send("mqtt:message", topic, message);
+      });
+    });
+    // 不返回不可克隆的客户端对象，返回简单成功标识
+    return { success: true };
+  } catch (error) {
+    console.error("MQTT连接失败:", error);
+    return { success: false, error: (error as Error).message };
+  }
+});
+
+ipcMain.handle("mqtt:publish", async (_, topic: string, message: string) => {
+  const { publish } = await loadMqttModule();
+  try {
+    const res = await publish(topic, message);
+    return { success: true, code: res };
+  } catch (e: any) {
+    return { success: false, error: e?.message || String(e) };
+  }
+});
+
+ipcMain.handle("mqtt:getClient", async () => {
+  const { client } = await loadMqttModule();
+  // 不直接返回客户端实例（不可克隆），返回连接状态
+  return { connected: !!client && !!client.connected };
+});
+
+ipcMain.handle("mqtt:subscribe", async (_, topic: string) => {
+  const { subscribe } = await loadMqttModule();
+  return subscribe(topic);
+});
+
+ipcMain.handle("mqtt:unsubscribe", async (_, topic: string) => {
+  const { unsubscribe } = await loadMqttModule();
+  return unsubscribe(topic);
+});
+
 // The built directory structure
 //
 // ├─┬─┬ dist
@@ -310,7 +363,7 @@ function createWindow() {
   if (VITE_DEV_SERVER_URL) {
     win.loadURL(VITE_DEV_SERVER_URL);
     // 开发模式下打开开发者工具
-    win.webContents.openDevTools();
+    // win.webContents.openDevTools();
   } else {
     // 生产模式使用 app 协议
     win.loadURL("app://./index.html");

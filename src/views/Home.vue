@@ -22,6 +22,7 @@ setInterval(load, 800);
 onMounted(async () => {
   load();
   maxParallel.value = await $api.task.setMaxParallel(0); // 读当前值
+  window.electronAPI.mqtt.connect();
 });
 
 /* 文件选择 */

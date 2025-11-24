@@ -55,6 +55,16 @@ interface ElectronAPI {
       opts?: { output?: string }
     ) => Promise<string>;
   };
+  mqtt: {
+    publish: (topic: string, message: string) => Promise<void>;
+    getClient: () => Promise<any>;
+    connect: () => Promise<void>;
+    onMessage: (
+      listener: (topic: string, message: string) => void
+    ) => () => void;
+    subscribe: (topic: string) => Promise<void>;
+    unsubscribe: (topic: string) => Promise<void>;
+  };
 }
 
 interface Window {
