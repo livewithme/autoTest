@@ -1,9 +1,9 @@
 <template>
-  <div class="flex flex-col h-screen bg-gray-50 p-4">
+  <div class="flex flex-col h-screen bg-gray-50 p-4 pl-0">
     <div
       class="flex justify-between items-center mb-4 pb-2 border-b border-gray-200"
     >
-      <h2 class="text-xl font-bold text-gray-800">MQTT执行日志</h2>
+      <h2 class="text-xl font-bold text-gray-800 pl-2">MQTT执行日志</h2>
       <div class="flex items-center">
         <div
           class="w-3 h-3 rounded-full mr-2"
@@ -20,7 +20,7 @@
 
     <div
       ref="messagesContainer"
-      class="flex-1 overflow-y-auto p-4 bg-white rounded-lg shadow mb-4 scrollbar scrollbar-thin"
+      class="flex-1 overflow-y-auto p-4 bg-white rounded-lg shadow mb-4 scrollbar scrollbar-thin ml-2"
     >
       <div
         v-for="message in messages"
@@ -48,7 +48,7 @@
       </div>
     </div>
 
-    <div class="bg-white p-4 rounded-lg shadow">
+    <div class="bg-white p-4 rounded-lg shadow ml-2">
       <div class="flex mb-3 items-center">
         <label class="mr-2 text-gray-700 whitespace-nowrap">执行脚本:</label>
         <el-select
