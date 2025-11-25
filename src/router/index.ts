@@ -1,11 +1,17 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from "vue-router";
 
 const routes: RouteRecordRaw[] = [
+  // {
+  //   path: "/",
+  //   name: "Home",
+  //   component: () => import("@/views/MqttPage.vue"),
+  //   meta: { title: "Home" },
+  // },
   {
     path: "/",
-    name: "Home",
-    component: () => import("@/views/MqttPage.vue"),
-    meta: { title: "Home" },
+    name: "自动化测试",
+    component: () => import("@/views/AutoTest.vue"),
+    meta: { title: "自动化测试" },
   },
   // {
   //   path: "/",

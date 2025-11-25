@@ -56,7 +56,7 @@ interface ElectronAPI {
     ) => Promise<string>;
   };
   mqtt: {
-    publish: (topic: string, message: string) => Promise<void>;
+    publish: (topic: string, message: string) => Promise<number>;
     getClient: () => Promise<any>;
     connect: () => Promise<void>;
     onMessage: (

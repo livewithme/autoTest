@@ -14,21 +14,10 @@ const messageEmitter = new EventEmitter();
 // 连接选项
 const options: any = {
   clientId: "electron-mqtt-client-" + require("crypto").randomUUID(),
-  reconnectPeriod: 0, // 禁用自动重连，我们自己实现更精确的控制
-  connectTimeout: 30000, // 30秒连接超时
-  keepalive: 60, // 心跳包间隔60秒
+  connectTimeout: 5000, // 5秒连接超时
+  keepalive: 20, // 心跳包间隔20秒
   clean: true,
   resubscribe: true, // 重连后自动重新订阅
-  will: {
-    // 添加遗嘱消息
-    topic: "client/disconnect",
-    payload: JSON.stringify({
-      clientId: "electron-mqtt-client-" + require("crypto").randomUUID(),
-      time: new Date().toISOString(),
-    }),
-    qos: 1,
-    retain: false,
-  },
 };
 
 console.log(`${JSON.stringify(options)} MQTT: connecting...`);
@@ -60,12 +49,9 @@ async function connect(): Promise<void> {
     reconnectDelay = 8000;
 
     // 连接成功后自动订阅一些测试主题
-    setTimeout(() => {
-      subscribe("up/+/+/+").catch((err) => console.error("自动订阅失败:", err));
-      subscribe("test/topic").catch((err) =>
-        console.error("自动订阅测试主题失败:", err)
-      );
-    }, 1000);
+    // setTimeout(() => {
+    //   subscribe("up/+/+/+").catch((err) => console.error("自动订阅失败:", err));
+    // }, 1000);
   });
 
   c.on("error", (error: any) => {
@@ -135,6 +121,7 @@ function publish(topic: string, message: string): Promise<number> {
 
 // 添加订阅方法
 function subscribe(topic: string | string[]): Promise<void> {
+  console.log("订阅:", topic);
   return new Promise((resolve, reject) => {
     if (client && client.connected) {
       client.subscribe(topic, { qos: 1 }, (err: any, granted: any) => {

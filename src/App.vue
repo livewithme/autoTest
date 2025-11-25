@@ -10,7 +10,7 @@
       <router-view />
     </main>
 
-    <Dock class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-99">
+    <!-- <Dock class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-99">
       <router-link to="/">
         <DockIcon>
           <span class="icon-[mdi--home-outline] size-full" />
@@ -34,6 +34,6 @@
           <span class="icon-[material-symbols--settings] size-full" />
         </DockIcon>
       </router-link>
-    </Dock>
+    </Dock> -->
   </div>
 </template>
