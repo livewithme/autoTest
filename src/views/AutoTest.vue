@@ -50,7 +50,7 @@
       <div class="flex mb-3 items-center">
         <label class="mr-2 text-gray-700 whitespace-nowrap">执行脚本:</label>
         <el-select
-          v-model="currentTopic"
+          v-model="currentScript"
           filterable
           allow-create
           default-first-option
@@ -171,7 +171,7 @@ const scrollToBottom = async () => {
 // 添加新的 refs 和数据
 const fileInput = ref<HTMLInputElement | null>(null);
 const scriptContent = ref<string>("");
-
+const currentScript = ref<string | null>(null);
 // 触发文件选择对话框
 const triggerFileSelect = () => {
   if (fileInput.value) {
@@ -184,24 +184,33 @@ const handleFileSelect = (event: Event) => {
   const input = event.target as HTMLInputElement;
   if (input.files && input.files.length > 0) {
     const file = input.files[0];
-    const reader = new FileReader();
-
-    reader.onload = (e) => {
-      try {
-        const content = e.target?.result as string;
-        // 验证是否为有效的 JSON
-        JSON.parse(content);
-        scriptContent.value = content;
-        ElMessage.success("脚本加载成功");
-      } catch (error) {
-        ElMessage.error("JSON 文件格式错误");
-      }
-    };
-
-    reader.readAsText(file);
-    // 清空 input 的 value 以便下次选择相同文件也能触发 change 事件
-    input.value = "";
+    currentScript.value = file.name;
+    parseJsonFile(file);
   }
+};
+const jsonData = ref<any>(null);
+const parseJsonFile = (file: File) => {
+  const reader = new FileReader();
+
+  reader.onload = (e) => {
+    try {
+      const content = e.target?.result as string;
+      console.log("文件内容:", content);
+      // 验证是否为有效的 JSON
+      jsonData.value = JSON.parse(content);
+      console.log("订阅topic:", jsonData.value.DEVICE);
+      currentTopic.value = jsonData.value.DEVICE;
+      scriptContent.value = content;
+      // 1. 订阅topic 消息
+      subscribeToTopic();
+
+      ElMessage.success("脚本加载成功");
+      ElMessage.success("订阅成功");
+    } catch (error) {
+      ElMessage.error("JSON 文件格式错误");
+    }
+  };
+  reader.readAsText(file);
 };
 
 // 添加消息到列表
@@ -240,7 +249,6 @@ const subscribeToTopic = async () => {
     return;
   }
   const res = await window.electronAPI.mqtt.subscribe(currentTopic.value);
-  console.log(res);
   addMessage("系统", `已订阅主题: ${currentTopic.value}`, "received");
 };
 
@@ -276,20 +284,8 @@ onMounted(() => {
       if (e.dataTransfer?.files.length) {
         const file = e.dataTransfer.files[0];
         if (file.name.endsWith(".json")) {
-          const reader = new FileReader();
-
-          reader.onload = (ev) => {
-            try {
-              const content = ev.target?.result as string;
-              JSON.parse(content);
-              scriptContent.value = content;
-              ElMessage.success("脚本加载成功");
-            } catch (error) {
-              ElMessage.error("JSON 文件格式错误");
-            }
-          };
-
-          reader.readAsText(file);
+          currentScript.value = file.name;
+          parseJsonFile(file);
         } else {
           ElMessage.error("请上传 JSON 格式的文件");
         }
