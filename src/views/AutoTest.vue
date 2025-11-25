@@ -12,6 +12,9 @@
         <span class="text-sm text-gray-600">
           {{ isConnected ? "已连接" : "未连接" }}
         </span>
+        <el-button class="ml-2" title="设置">
+          <div class="icon-[material-symbols--settings-outline]"></div>
+        </el-button>
       </div>
     </div>
 
@@ -55,12 +58,13 @@
           default-first-option
           placeholder="请选择或拖入Json脚本"
           class="flex-1"
+          @change="handleScriptChange"
         >
           <el-option
-            v-for="device in devices"
-            :key="device.topic"
-            :label="`${device.model} ${device.solution} (${device.ip})`"
-            :value="device.topic"
+            v-for="device in scriptDatas"
+            :key="device.id"
+            :label="`${device.name}`"
+            :value="device.device"
           />
         </el-select>
         <input
@@ -159,6 +163,7 @@ interface Message {
 }
 
 const devices = ref<Device[]>([]);
+const scriptDatas = ref<any[]>([]);
 const currentTopic = ref("");
 const messageToSend = ref("");
 const isConnected = ref(false);
@@ -180,7 +185,6 @@ const scrollToBottom = async () => {
 
 // 添加新的 refs 和数据
 const fileInput = ref<HTMLInputElement | null>(null);
-const scriptContent = ref<string>("");
 const currentScript = ref<string | null>(null);
 // 触发文件选择对话框
 const triggerFileSelect = () => {
@@ -188,7 +192,16 @@ const triggerFileSelect = () => {
     fileInput.value.click();
   }
 };
-
+const handleScriptChange = (event: Event) => {
+  console.log(event);
+  const data = scriptDatas.value.find((item) => {
+    console.log(item.device, event);
+    return item.device === event;
+  });
+  console.log(data);
+  jsonData.value = data.workflow_data;
+  loadScript();
+};
 // 处理文件选择
 const handleFileSelect = (event: Event) => {
   const input = event.target as HTMLInputElement;
@@ -204,10 +217,20 @@ const stateRunning = ref(false);
 const stopExecutor = () => {
   if (stateRunning.value) {
     stateRunning.value = false;
+    if (currentReplyAwaiter.value) {
+      currentReplyAwaiter.value.cancel();
+    }
   } else {
     ElMessage.warning("脚本未开始、运行已停止");
   }
 };
+
+const loadScript = () => {
+  console.log("订阅topic:", jsonData.value.DEVICE);
+  currentTopic.value = `up/${jsonData.value.DEVICE}`;
+  ElMessage.success("脚本加载成功");
+};
+
 const parseJsonFile = (file: File) => {
   const reader = new FileReader();
 
@@ -217,13 +240,7 @@ const parseJsonFile = (file: File) => {
       console.log("文件内容:", content);
       // 验证是否为有效的 JSON
       jsonData.value = JSON.parse(content);
-      console.log("订阅topic:", jsonData.value.DEVICE);
-      currentTopic.value = `up/${jsonData.value.DEVICE}`;
-      scriptContent.value = content;
-      // 1. 订阅topic 消息
-      subscribeToTopic();
-      ElMessage.success("脚本加载成功");
-      ElMessage.success("订阅成功");
+      loadScript();
     } catch (error) {
       ElMessage.error("JSON 文件格式错误");
     }
@@ -265,6 +282,9 @@ const executeScript = async () => {
   if (stateRunning.value) {
     return ElMessage.warning("脚本正在运行中");
   }
+  // 1. 订阅topic 消息
+  subscribeToTopic();
+  ElMessage.success("订阅成功");
   console.log("executeScript");
   stateRunning.value = true;
   PUB_TOPIC.value = `down/${jsonData.value.DEVICE}`;
@@ -358,9 +378,22 @@ const addMessage = (
   });
   scrollToBottom();
 };
+// 获取设备列表
+const fetchScript = async () => {
+  try {
+    const response = await fetch("/api/workflows/"); // 通过Vite代理
+    const data = await response.json();
+    scriptDatas.value = data.data || [];
+    addMessage("系统", `获取到 ${scriptDatas.value.length} 个脚本`, "received");
+  } catch (error) {
+    console.error("获取脚本列表失败:", error);
+    addMessage("系统", `获取脚本列表失败: ${error.message}`, "received");
+  }
+};
 
 // 获取设备列表
 const fetchDevices = async () => {
+  await fetchScript();
   try {
     const response = await fetch("/api/mqtt/latest"); // 通过Vite代理
     const data = await response.json();
@@ -439,7 +472,7 @@ onMounted(() => {
     window.electronAPI.mqtt.onMessage((topic, message) => {
       addMessage(topic, message, "received");
       console.log("收到回复消息", message, currentReplyAwaiter.value);
-      window.electronAPI.logger.info("收到回复消息", message);
+      window.electronAPI.logger.info(`收到消息${message}`);
       if (currentReplyAwaiter.value) {
         const mes = JSON.parse(message);
         currentReplyAwaiter.value.feed(mes);
