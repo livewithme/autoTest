@@ -27,16 +27,15 @@
       >
         <div
           class="inline-block max-w-xs md:max-w-md lg:max-w-lg rounded-lg p-3"
-          :class="
-            message.type === 'sent'
-              ? 'bg-blue-100 text-blue-800 rounded-tr-none'
-              : 'bg-gray-100 text-gray-800 rounded-tl-none'
-          "
+          :class="getMessageClass(message)"
         >
           <div class="text-xs font-semibold text-gray-500 mb-1 truncate">
             {{ message.topic }}
           </div>
-          <div class="text-sm font-semibold whitespace-normal break-all">
+          <div
+            class="text-sm font-semibold whitespace-normal break-all"
+            :class="hasEventError(message.content) ? 'text-red-600' : ''"
+          >
             {{ message.content }}
           </div>
           <div class="text-xs font-semibold text-gray-400 mt-1">
@@ -75,10 +74,15 @@
         <el-button @click="triggerFileSelect" class="ml-2" title="选择JSON文件">
           <div class="icon-[material-symbols--upload]"></div>
         </el-button>
-        <el-button @click="stopExecutor" class="ml-2" title="刷新设备列表">
+        <el-button @click="stopExecutor" class="ml-2" title="停止">
           <div class="icon-[material-symbols--stop-circle]"></div>
         </el-button>
-        <el-button type="primary" @click="executeScript" class="ml-2">
+        <el-button
+          type="primary"
+          @click="executeScript"
+          :loading="stateRunning"
+          class="ml-2"
+        >
           执行
         </el-button>
       </div>
@@ -100,7 +104,7 @@
           />
         </el-select>
 
-        <el-button @click="fetchDevices" class="ml-2" title="停止">
+        <el-button @click="fetchDevices" class="ml-2" title="刷新设备列表">
           <el-icon><Refresh /></el-icon>
         </el-button>
         <el-button type="primary" @click="subscribeToTopic" class="ml-2">
@@ -196,7 +200,6 @@ const handleFileSelect = (event: Event) => {
 };
 const currentReplyAwaiter = ref<ReplyAwaiter | null>(null);
 const jsonData = ref<any>(null);
-const roundCount = ref(0);
 const stateRunning = ref(false);
 const stopExecutor = () => {
   if (stateRunning.value) {
@@ -215,7 +218,7 @@ const parseJsonFile = (file: File) => {
       // 验证是否为有效的 JSON
       jsonData.value = JSON.parse(content);
       console.log("订阅topic:", jsonData.value.DEVICE);
-      currentTopic.value = jsonData.value.DEVICE;
+      currentTopic.value = `up/${jsonData.value.DEVICE}`;
       scriptContent.value = content;
       // 1. 订阅topic 消息
       subscribeToTopic();
@@ -228,10 +231,41 @@ const parseJsonFile = (file: File) => {
   reader.readAsText(file);
 };
 
+// 判断消息内容是否包含event_error字段
+const hasEventError = (content: string): boolean => {
+  try {
+    const parsed = JSON.parse(content);
+    return (
+      parsed.hasOwnProperty("event_error") &&
+      parsed.event_error !== null &&
+      parsed.event_error !== undefined
+    );
+  } catch (e) {
+    // 如果不是有效的JSON，返回false
+    return false;
+  }
+};
+
+// 获取消息容器的CSS类
+const getMessageClass = (message: Message) => {
+  const baseClasses =
+    message.type === "sent"
+      ? "bg-blue-100 text-blue-800 rounded-tr-none"
+      : "bg-gray-100 text-gray-800 rounded-tl-none";
+
+  // 如果是接收的消息且包含event_error，则添加红色边框
+  if (message.type === "received" && hasEventError(message.content)) {
+    return baseClasses + " border border-red-500";
+  }
+
+  return baseClasses;
+};
+
 const executeScript = async () => {
   if (stateRunning.value) {
     return ElMessage.warning("脚本正在运行中");
   }
+  console.log("executeScript");
   stateRunning.value = true;
   PUB_TOPIC.value = `down/${jsonData.value.DEVICE}`;
   SUB_TOPIC.value = `up/${jsonData.value.DEVICE}`;
@@ -239,14 +273,19 @@ const executeScript = async () => {
   COMMAND_EXECUTE_TIMEOUT.value = jsonData.value.COMMAND_EXECUTE_TIMEOUT || 60;
   REPEAT_TIMES.value = jsonData.value.REPEAT_TIMES || 100;
   QOS.value = jsonData.value.QOS || 2;
-  for (let roundIdx = 1; roundIdx <= roundCount.value; roundIdx++) {
+  for (
+    let roundIdx = 0;
+    roundIdx < REPEAT_TIMES.value; // 修改条件，避免多执行一轮
+    roundIdx++
+  ) {
+    console.log(`开始第 ${roundIdx + 1} 轮`);
     if (!stateRunning.value) {
       ElMessage.warning("脚本运行已停止");
       window.electronAPI.logger.error("Script execution cancelled.");
       return;
     }
     window.electronAPI.logger.info(
-      `========== 第 ${roundIdx}/${jsonData.value.REPEAT_TIMES} 轮开始 ==========`
+      `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮开始 ==========`
     );
     for (let idx = 0; idx < jsonData.value.MSG_COMMANDS.length; idx++) {
       if (!stateRunning.value) {
@@ -255,41 +294,49 @@ const executeScript = async () => {
         return;
       }
       const pld = jsonData.value.MSG_COMMANDS[idx];
-      const payloadJson = JSON.stringify(pld.payload);
-      await window.electronAPI.mqtt
-        .publish(currentTopic.value, payloadJson)
-        .then((res) => {
-          addMessage(currentTopic.value, payloadJson, "sent");
-          console.log(`发送成功: ${currentTopic} ${payloadJson}`);
-          window.electronAPI.logger.info(
-            `发送成功: ${currentTopic} ${payloadJson}`
-          );
-        })
-        .catch((error) => {
-          addMessage(currentTopic.value, payloadJson, "sent");
-          window.electronAPI.logger.error(
-            `发送失败: ${currentTopic} ${payloadJson} ${error}`
-          );
-        });
+      const payloadJson = JSON.stringify(pld);
+      try {
+        await window.electronAPI.mqtt.publish(PUB_TOPIC.value, payloadJson);
+        addMessage(PUB_TOPIC.value, payloadJson, "sent");
+        console.log(`发送成功: ${PUB_TOPIC.value} ${payloadJson}`);
+        window.electronAPI.logger.info(
+          `发送成功: ${PUB_TOPIC.value} ${payloadJson}`
+        );
+      } catch (error) {
+        addMessage(PUB_TOPIC.value, payloadJson, "sent");
+        window.electronAPI.logger.error(
+          `发送失败: ${PUB_TOPIC.value} ${payloadJson} ${error}`
+        );
+      }
+
+      // 创建 ReplyAwaiter 实例
       currentReplyAwaiter.value = new ReplyAwaiter(pld.event_code);
       const needWaitTime = pld.wait_time || COMMAND_EXECUTE_TIMEOUT.value;
-      const ok = await currentReplyAwaiter.value.wait(needWaitTime * 1000);
-      currentReplyAwaiter.value = null;
-      if (ok) {
+
+      try {
+        // 等待回复
+        const result = await currentReplyAwaiter.value.wait(
+          needWaitTime * 1000
+        );
+        currentReplyAwaiter.value = null;
         window.electronAPI.logger.info(
-          `收到回复: ${currentTopic.value} ${payloadJson} ${ok}`
+          `收到回复: ${currentTopic.value} ${payloadJson} ${JSON.stringify(
+            result
+          )}`
         );
         await sleep(COMMAND_DELAY_SECONDS.value * 1000);
-      } else {
+      } catch (error) {
+        currentReplyAwaiter.value = null;
         window.electronAPI.logger.warn(
-          `等待超时: ${currentTopic.value} ${payloadJson} ${ok}`
+          `等待超时或出错: ${currentTopic.value} ${payloadJson} ${error.message}`
         );
       }
     }
     window.electronAPI.logger.info(
-      `========== 第 ${roundIdx}/${REPEAT_TIMES} 轮结束 ==========`
+      `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮结束 ==========`
     );
   }
+  stateRunning.value = false;
 };
 
 const sleep = async (ms: number) => {
@@ -391,6 +438,12 @@ onMounted(() => {
     // 监听消息
     window.electronAPI.mqtt.onMessage((topic, message) => {
       addMessage(topic, message, "received");
+      console.log("收到回复消息", message, currentReplyAwaiter.value);
+      window.electronAPI.logger.info("收到回复消息", message);
+      if (currentReplyAwaiter.value) {
+        const mes = JSON.parse(message);
+        currentReplyAwaiter.value.feed(mes);
+      }
     });
 
     // 获取设备列表
