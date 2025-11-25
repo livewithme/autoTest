@@ -75,10 +75,10 @@
         <el-button @click="triggerFileSelect" class="ml-2" title="选择JSON文件">
           <div class="icon-[material-symbols--upload]"></div>
         </el-button>
-        <el-button @click="fetchDevices" class="ml-2" title="刷新设备列表">
+        <el-button @click="stopExecutor" class="ml-2" title="刷新设备列表">
           <div class="icon-[material-symbols--stop-circle]"></div>
         </el-button>
-        <el-button type="primary" @click="subscribeToTopic" class="ml-2">
+        <el-button type="primary" @click="executeScript" class="ml-2">
           执行
         </el-button>
       </div>
@@ -131,7 +131,13 @@
 import { ref, onMounted, nextTick } from "vue";
 import { Refresh } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
-
+import ReplyAwaiter from "@/utils/ReplyAwaiter";
+const PUB_TOPIC = ref("");
+const SUB_TOPIC = ref("");
+const COMMAND_DELAY_SECONDS = ref(5);
+const COMMAND_EXECUTE_TIMEOUT = ref(60);
+const REPEAT_TIMES = ref(100);
+const QOS = ref(2);
 interface Device {
   model: string;
   solution: string;
@@ -188,7 +194,17 @@ const handleFileSelect = (event: Event) => {
     parseJsonFile(file);
   }
 };
+const currentReplyAwaiter = ref<ReplyAwaiter | null>(null);
 const jsonData = ref<any>(null);
+const roundCount = ref(0);
+const stateRunning = ref(false);
+const stopExecutor = () => {
+  if (stateRunning.value) {
+    stateRunning.value = false;
+  } else {
+    ElMessage.warning("脚本未开始、运行已停止");
+  }
+};
 const parseJsonFile = (file: File) => {
   const reader = new FileReader();
 
@@ -203,7 +219,6 @@ const parseJsonFile = (file: File) => {
       scriptContent.value = content;
       // 1. 订阅topic 消息
       subscribeToTopic();
-
       ElMessage.success("脚本加载成功");
       ElMessage.success("订阅成功");
     } catch (error) {
@@ -211,6 +226,74 @@ const parseJsonFile = (file: File) => {
     }
   };
   reader.readAsText(file);
+};
+
+const executeScript = async () => {
+  if (stateRunning.value) {
+    return ElMessage.warning("脚本正在运行中");
+  }
+  stateRunning.value = true;
+  PUB_TOPIC.value = `down/${jsonData.value.DEVICE}`;
+  SUB_TOPIC.value = `up/${jsonData.value.DEVICE}`;
+  COMMAND_DELAY_SECONDS.value = jsonData.value.COMMAND_DELAY_SECONDS || 5;
+  COMMAND_EXECUTE_TIMEOUT.value = jsonData.value.COMMAND_EXECUTE_TIMEOUT || 60;
+  REPEAT_TIMES.value = jsonData.value.REPEAT_TIMES || 100;
+  QOS.value = jsonData.value.QOS || 2;
+  for (let roundIdx = 1; roundIdx <= roundCount.value; roundIdx++) {
+    if (!stateRunning.value) {
+      ElMessage.warning("脚本运行已停止");
+      window.electronAPI.logger.error("Script execution cancelled.");
+      return;
+    }
+    window.electronAPI.logger.info(
+      `========== 第 ${roundIdx}/${jsonData.value.REPEAT_TIMES} 轮开始 ==========`
+    );
+    for (let idx = 0; idx < jsonData.value.MSG_COMMANDS.length; idx++) {
+      if (!stateRunning.value) {
+        ElMessage.warning("脚本运行已停止");
+        window.electronAPI.logger.error("Script execution cancelled.");
+        return;
+      }
+      const pld = jsonData.value.MSG_COMMANDS[idx];
+      const payloadJson = JSON.stringify(pld.payload);
+      await window.electronAPI.mqtt
+        .publish(currentTopic.value, payloadJson)
+        .then((res) => {
+          addMessage(currentTopic.value, payloadJson, "sent");
+          console.log(`发送成功: ${currentTopic} ${payloadJson}`);
+          window.electronAPI.logger.info(
+            `发送成功: ${currentTopic} ${payloadJson}`
+          );
+        })
+        .catch((error) => {
+          addMessage(currentTopic.value, payloadJson, "sent");
+          window.electronAPI.logger.error(
+            `发送失败: ${currentTopic} ${payloadJson} ${error}`
+          );
+        });
+      currentReplyAwaiter.value = new ReplyAwaiter(pld.event_code);
+      const needWaitTime = pld.wait_time || COMMAND_EXECUTE_TIMEOUT.value;
+      const ok = await currentReplyAwaiter.value.wait(needWaitTime * 1000);
+      currentReplyAwaiter.value = null;
+      if (ok) {
+        window.electronAPI.logger.info(
+          `收到回复: ${currentTopic.value} ${payloadJson} ${ok}`
+        );
+        await sleep(COMMAND_DELAY_SECONDS.value * 1000);
+      } else {
+        window.electronAPI.logger.warn(
+          `等待超时: ${currentTopic.value} ${payloadJson} ${ok}`
+        );
+      }
+    }
+    window.electronAPI.logger.info(
+      `========== 第 ${roundIdx}/${REPEAT_TIMES} 轮结束 ==========`
+    );
+  }
+};
+
+const sleep = async (ms: number) => {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 };
 
 // 添加消息到列表

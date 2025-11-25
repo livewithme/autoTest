@@ -20,16 +20,16 @@ declare namespace NodeJS {
     PUBLIC: string;
   }
 }
-export interface LogLevel {
+interface LogLevel {
   error: 0;
   warn: 1;
   info: 2;
   debug: 3;
 }
 
-export type LogLevelString = keyof LogLevel;
+type LogLevelString = keyof LogLevel;
 
-export interface LogEntry {
+interface LogEntry {
   timestamp: Date;
   level: LogLevelString;
   message: string;
@@ -80,10 +80,12 @@ interface ElectronAPI {
     subscribe: (topic: string) => Promise<void>;
     unsubscribe: (topic: string) => Promise<void>;
   };
-  info: (message: string, ...args: unknown[]) => void;
-  error: (message: string, ...args: unknown[]) => void;
-  warn: (message: string, ...args: unknown[]) => void;
-  debug: (message: string, ...args: unknown[]) => void;
+  logger: {
+    info: (message: string, ...args: unknown[]) => void;
+    error: (message: string, ...args: unknown[]) => void;
+    warn: (message: string, ...args: unknown[]) => void;
+    debug: (message: string, ...args: unknown[]) => void;
+  };
 }
 
 interface Window {
