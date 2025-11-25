@@ -14,6 +14,7 @@ const messageEmitter = new EventEmitter();
 // 连接选项
 const options: any = {
   clientId: "electron-mqtt-client-" + require("crypto").randomUUID(),
+  reconnectPeriod: 0, // 禁用自动重连，我们自己实现更精确的控制
   connectTimeout: 5000, // 5秒连接超时
   keepalive: 20, // 心跳包间隔20秒
   clean: true,

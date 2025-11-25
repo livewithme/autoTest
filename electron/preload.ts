@@ -69,6 +69,20 @@ export const api = {
     unsubscribe: (topic: string | string[]) =>
       ipcRenderer.invoke("mqtt:unsubscribe", topic),
   },
+  logger: {
+    info: async (message: string, ...args: unknown[]) => {
+      await ipcRenderer.invoke("log-info", message, ...args);
+    },
+    debug: async (message: string, ...args: unknown[]) => {
+      await ipcRenderer.invoke("log-debug", message, ...args);
+    },
+    warn: async (message: string, ...args: unknown[]) => {
+      await ipcRenderer.invoke("log-warn", message, ...args);
+    },
+    error: async (message: string, ...args: unknown[]) => {
+      await ipcRenderer.invoke("log-error", message, ...args);
+    },
+  },
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;

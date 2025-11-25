@@ -7,6 +7,7 @@ import { join } from "path";
 import { tmpdir } from "os";
 import { extractKeyframes, captureFrame, transcode } from "./ffmpeg";
 import { runMyTool } from "./ezip";
+import { mainLogger } from "./logger";
 // NOTE: 自定义命令行
 ipcMain.handle("tool:run", async (_, args: string[]) => {
   try {
@@ -90,7 +91,7 @@ async function next() {
   // win?.webContents.send('task-update', task);
 
   try {
-    console.log(`[Task] Starting task ${task.id}`);
+    mainLogger.info(`[Task] Starting task ${task.id}`);
 
     // ✅ 使用 ffmpeg.ts 中封装好的 transcode 函数
     // 这会自动处理路径修正和权限问题
@@ -98,7 +99,7 @@ async function next() {
 
     task.status = "success";
     task.output = job.output;
-    console.log(`[Task] Finished task ${task.id}`);
+    mainLogger.info(`[Task] Finished task ${task.id}`);
 
     // 任务完成，resolve Promise
     job.resolve(task);
@@ -149,15 +150,15 @@ ipcMain.handle("task:run", async (_, id: string) => {
       // 添加命令行调用
       const ls = spawn("ls", ["-lh", "/usr"]);
       ls.stdout.on("data", (data) => {
-        console.log(`输出: ${data}`);
+        mainLogger.info(`输出: ${data}`);
       });
 
       ls.stderr.on("data", (data) => {
-        console.error(`错误: ${data}`);
+        mainLogger.error(`错误: ${data}`);
       });
 
       ls.on("close", (code) => {
-        console.log(`子进程退出，退出码: ${code}`);
+        mainLogger.error(`子进程退出，退出码: ${code}`);
       });
     }
     next();
@@ -221,7 +222,7 @@ ipcMain.handle("mqtt:connect", async () => {
     const { connect, onMessage } = await loadMqttModule();
     await connect();
     onMessage((topic: string, message: string) => {
-      console.log("主进程收到MQTT消息，转发到渲染进程:", topic, message);
+      mainLogger.info("主进程收到MQTT消息，转发到渲染进程:", topic, message);
       // 将消息通过IPC发送到渲染进程
       if (win && !win.isDestroyed()) {
         win.webContents.send("mqtt:message", topic, message);
@@ -308,13 +309,13 @@ function createWindow() {
       filePath = path.join(__dirname, "..", "dist", pathname);
     } else {
       // 开发模式：从 dist 目录加载
-      filePath = path.join(process.env.DIST, pathname);
+      filePath = path.join(process.env.DIST ?? "", pathname);
     }
 
     // 确保路径安全，防止目录遍历攻击
     if (
       !filePath.startsWith(
-        app.isPackaged ? path.join(__dirname, "..") : process.env.DIST
+        app.isPackaged ? path.join(__dirname, "..") : process.env.DIST ?? ""
       )
     ) {
       console.error("非法路径访问:", filePath);
@@ -335,7 +336,7 @@ function createWindow() {
         const fallbackPath = path.join(
           app.isPackaged
             ? path.join(__dirname, "..", "dist")
-            : process.env.DIST,
+            : process.env.DIST ?? "",
           "index.html"
         );
         callback({ path: fallbackPath });
