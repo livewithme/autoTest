@@ -1,6 +1,6 @@
 {
   $schema: "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  appId: "com.electron.ezip-tools",
+  appId: "com.electron.auto-test",
   asar: true,
   directories: {
     output: "release/${version}",
