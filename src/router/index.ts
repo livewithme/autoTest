@@ -1,4 +1,6 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from "vue-router";
+import FlowListView from "@/views/FlowListView.vue";
+import FlowEditorView from "@/views/FlowEditorView.vue";
 
 const routes: RouteRecordRaw[] = [
   // {
@@ -36,6 +38,16 @@ const routes: RouteRecordRaw[] = [
     name: "设置",
     component: () => import("@/views/About.vue"),
     meta: { title: "设置" },
+  },
+  {
+    path: "/flow",
+    name: "FlowList",
+    component: FlowListView,
+  },
+  {
+    path: "/editor/:id?",
+    name: "FlowEditor",
+    component: FlowEditorView,
   },
 ];
 
