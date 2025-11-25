@@ -48,6 +48,41 @@
 
     <div class="bg-white p-4 rounded-lg shadow">
       <div class="flex mb-3 items-center">
+        <label class="mr-2 text-gray-700 whitespace-nowrap">执行脚本:</label>
+        <el-select
+          v-model="currentTopic"
+          filterable
+          allow-create
+          default-first-option
+          placeholder="请选择或拖入Json脚本"
+          class="flex-1"
+        >
+          <el-option
+            v-for="device in devices"
+            :key="device.topic"
+            :label="`${device.model} ${device.solution} (${device.ip})`"
+            :value="device.topic"
+          />
+        </el-select>
+        <input
+          ref="fileInput"
+          type="file"
+          accept=".json"
+          @change="handleFileSelect"
+          class="hidden"
+        />
+
+        <el-button @click="triggerFileSelect" class="ml-2" title="选择JSON文件">
+          <div class="icon-[material-symbols--upload]"></div>
+        </el-button>
+        <el-button @click="fetchDevices" class="ml-2" title="刷新设备列表">
+          <div class="icon-[material-symbols--stop-circle]"></div>
+        </el-button>
+        <el-button type="primary" @click="subscribeToTopic" class="ml-2">
+          执行
+        </el-button>
+      </div>
+      <div class="flex mb-3 items-center">
         <label class="mr-2 text-gray-700 whitespace-nowrap">主题:</label>
         <el-select
           v-model="currentTopic"
@@ -65,7 +100,7 @@
           />
         </el-select>
 
-        <el-button @click="fetchDevices" class="ml-2" title="刷新设备列表">
+        <el-button @click="fetchDevices" class="ml-2" title="停止">
           <el-icon><Refresh /></el-icon>
         </el-button>
         <el-button type="primary" @click="subscribeToTopic" class="ml-2">
@@ -133,6 +168,42 @@ const scrollToBottom = async () => {
   }
 };
 
+// 添加新的 refs 和数据
+const fileInput = ref<HTMLInputElement | null>(null);
+const scriptContent = ref<string>("");
+
+// 触发文件选择对话框
+const triggerFileSelect = () => {
+  if (fileInput.value) {
+    fileInput.value.click();
+  }
+};
+
+// 处理文件选择
+const handleFileSelect = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  if (input.files && input.files.length > 0) {
+    const file = input.files[0];
+    const reader = new FileReader();
+
+    reader.onload = (e) => {
+      try {
+        const content = e.target?.result as string;
+        // 验证是否为有效的 JSON
+        JSON.parse(content);
+        scriptContent.value = content;
+        ElMessage.success("脚本加载成功");
+      } catch (error) {
+        ElMessage.error("JSON 文件格式错误");
+      }
+    };
+
+    reader.readAsText(file);
+    // 清空 input 的 value 以便下次选择相同文件也能触发 change 事件
+    input.value = "";
+  }
+};
+
 // 添加消息到列表
 const addMessage = (
   topic: string,
@@ -194,6 +265,37 @@ const sendMessage = () => {
 };
 
 onMounted(() => {
+  const selectWrapper = document.querySelector(".el-select");
+  if (selectWrapper) {
+    selectWrapper.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+
+    selectWrapper.addEventListener("drop", (e: any) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files.length) {
+        const file = e.dataTransfer.files[0];
+        if (file.name.endsWith(".json")) {
+          const reader = new FileReader();
+
+          reader.onload = (ev) => {
+            try {
+              const content = ev.target?.result as string;
+              JSON.parse(content);
+              scriptContent.value = content;
+              ElMessage.success("脚本加载成功");
+            } catch (error) {
+              ElMessage.error("JSON 文件格式错误");
+            }
+          };
+
+          reader.readAsText(file);
+        } else {
+          ElMessage.error("请上传 JSON 格式的文件");
+        }
+      }
+    });
+  }
   try {
     // 连接到 MQTT
     window.electronAPI.mqtt
