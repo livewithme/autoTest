@@ -1,13 +1,15 @@
 <template>
-  <div class="flow-editor">
-    <div class="editor-header">
-      <el-button type="primary" @click="goBack" :icon="ArrowLeft"
-        >返回列表</el-button
-      >
+  <div class="h-screen flex flex-col">
+    <div
+      class="flex items-center justify-between p-4 bg-white border-b border-gray-300"
+    >
+      <el-button type="primary" @click="goBack" :icon="ArrowLeft">
+        返回列表
+      </el-button>
       <h2
         v-if="!renameVisible && flowName"
         @click="renameVisible = true"
-        class="flow-name"
+        class="mx-4 cursor-pointer px-2 py-1 rounded hover:bg-gray-100 transition-colors"
       >
         {{ flowName }}
       </h2>
@@ -16,7 +18,7 @@
         ref="nameInput"
         v-model="flowName"
         size="small"
-        class="name-input"
+        class="mx-4 text-lg border-none bg-transparent"
         @blur="submitName"
         @keyup.enter="submitName"
         placeholder="请输入名称"
@@ -27,11 +29,16 @@
       </div>
     </div>
 
-    <div class="editor-container">
+    <div class="flex flex-1 overflow-hidden">
       <!-- 左侧节点面板 -->
-      <div class="node-panel" :class="{ collapsed: panelCollapsed }">
-        <div class="panel-header">
-          <h3>节点类型</h3>
+      <div
+        class="bg-white border-r border-gray-300 transition-all duration-300 overflow-hidden"
+        :class="[panelCollapsed ? 'w-[50px]' : 'w-[250px]']"
+      >
+        <div
+          class="flex items-center justify-between p-4 border-b border-gray-300"
+        >
+          <h3 class="m-0 text-base" v-show="!panelCollapsed">节点类型</h3>
           <el-button
             :icon="panelCollapsed ? 'Expand' : 'Fold'"
             @click="panelCollapsed = !panelCollapsed"
@@ -40,22 +47,24 @@
           />
         </div>
 
-        <div class="node-list" v-show="!panelCollapsed">
+        <div class="p-4" v-show="!panelCollapsed">
           <div
             v-for="nodeType in nodeTypes"
             :key="nodeType.type"
-            class="node-item"
+            class="flex items-center p-3 mb-2 bg-gray-100 rounded cursor-move transition-all hover:bg-gray-200 hover:translate-x-1"
             draggable="true"
             @dragstart="onDragStart($event, nodeType)"
           >
-            <el-icon><component :is="nodeType.icon" /></el-icon>
+            <el-icon class="mr-2 text-base"
+              ><component :is="nodeType.icon"
+            /></el-icon>
             <span>{{ nodeType.name }}</span>
           </div>
         </div>
       </div>
 
       <!-- 画布区域 -->
-      <div class="canvas-container" @drop="onDrop" @dragover.prevent>
+      <div class="flex-1 bg-gray-100" @drop="onDrop" @dragover.prevent>
         <VueFlow
           v-model="nodes"
           v-model:edges="edges"
@@ -77,7 +86,10 @@
       </div>
 
       <!-- 右侧配置面板 -->
-      <div class="config-panel" v-if="selectedNode">
+      <div
+        class="w-[300px] bg-white border-l border-gray-300 overflow-y-auto"
+        v-if="selectedNode"
+      >
         <NodeConfig
           :node="selectedNode"
           @update="updateNode"
@@ -397,108 +409,3 @@ const loadFlowData = async (id) => {
   }
 };
 </script>
-
-<style scoped>
-.flow-editor {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.editor-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
-}
-
-.editor-header h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.editor-container {
-  flex: 1;
-  display: flex;
-  overflow: hidden;
-}
-
-.node-panel {
-  width: 250px;
-  background: #fff;
-  border-right: 1px solid #e4e7ed;
-  transition: width 0.3s;
-  overflow: hidden;
-}
-
-.node-panel.collapsed {
-  width: 50px;
-}
-
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px;
-  border-bottom: 1px solid #e4e7ed;
-}
-
-.panel-header h3 {
-  margin: 0;
-  font-size: 16px;
-}
-
-.node-list {
-  padding: 16px;
-}
-
-.node-item {
-  display: flex;
-  align-items: center;
-  padding: 12px;
-  margin-bottom: 8px;
-  background: #f5f7fa;
-  border-radius: 4px;
-  cursor: move;
-  transition: all 0.3s;
-}
-
-.node-item:hover {
-  background: #e6e8eb;
-  transform: translateX(4px);
-}
-
-.node-item .el-icon {
-  margin-right: 8px;
-  font-size: 16px;
-}
-
-.canvas-container {
-  flex: 1;
-  background: #f5f5f5;
-}
-
-.config-panel {
-  width: 300px;
-  background: #fff;
-  border-left: 1px solid #e4e7ed;
-  overflow-y: auto;
-}
-.flow-name {
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: background 0.2s;
-}
-.flow-name:hover {
-  background: #f5f5f5;
-}
-.name-input {
-  width: auto;
-  font-size: 18px;
-  border: none;
-  background: transparent;
-}
-</style>
