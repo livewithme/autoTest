@@ -83,6 +83,9 @@ export const api = {
       await ipcRenderer.invoke("log-error", message, ...args);
     },
   },
+  fetch: async (url: string, options?: RequestInit) => {
+    return await ipcRenderer.invoke("fetch", url, options);
+  },
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;

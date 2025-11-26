@@ -86,6 +86,10 @@ interface ElectronAPI {
     warn: (message: string, ...args: unknown[]) => void;
     debug: (message: string, ...args: unknown[]) => void;
   };
+  fetch: (
+    url: string,
+    options?: RequestInit
+  ) => Promise<{ data: any; result: number; message: string }>;
 }
 
 interface Window {

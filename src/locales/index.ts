@@ -14,6 +14,6 @@ const messages = {
 export default createI18n({
   legacy: false, // 使用 Composition API 模式
   locale: localStorage.getItem("lang") || "zh-cn",
-  fallbackLocale: "en-us",
+  fallbackLocale: "zh-cn",
   messages,
 });

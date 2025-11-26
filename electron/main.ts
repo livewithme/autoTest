@@ -8,6 +8,7 @@ import { tmpdir } from "os";
 import { extractKeyframes, captureFrame, transcode } from "./ffmpeg";
 import { runMyTool } from "./ezip";
 import { mainLogger } from "./logger";
+
 // NOTE: 自定义命令行
 ipcMain.handle("tool:run", async (_, args: string[]) => {
   try {
@@ -260,6 +261,16 @@ ipcMain.handle("mqtt:subscribe", async (_, topic: string) => {
 ipcMain.handle("mqtt:unsubscribe", async (_, topic: string) => {
   const { unsubscribe } = await loadMqttModule();
   return unsubscribe(topic);
+});
+
+ipcMain.handle("fetch", async (_, url: string, options?: RequestInit) => {
+  try {
+    const res = await fetch(url, options);
+    const response = await res.json();
+    return response;
+  } catch (err: any) {
+    return { result: 10000, message: err.message };
+  }
 });
 
 // The built directory structure

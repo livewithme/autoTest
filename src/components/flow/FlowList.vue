@@ -81,6 +81,7 @@ const fetchFlowList = async () => {
     flowList.value = response.data;
     total.value = response.data.length;
   } catch (error) {
+    console.log(error);
     ElMessage.error("获取流程列表失败");
   } finally {
     loading.value = false;

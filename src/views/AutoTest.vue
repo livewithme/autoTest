@@ -146,6 +146,7 @@ const COMMAND_DELAY_SECONDS = ref(5);
 const COMMAND_EXECUTE_TIMEOUT = ref(60);
 const REPEAT_TIMES = ref(100);
 const QOS = ref(2);
+const base = import.meta.env.VITE_API_BASE;
 interface Device {
   model: string;
   solution: string;
@@ -381,9 +382,8 @@ const addMessage = (
 // 获取设备列表
 const fetchScript = async () => {
   try {
-    const response = await fetch("/api/workflows/"); // 通过Vite代理
-    const data = await response.json();
-    scriptDatas.value = data.data || [];
+    const response = await window.electronAPI.fetch(`${base}/workflows/`);
+    scriptDatas.value = response.data || [];
     addMessage("系统", `获取到 ${scriptDatas.value.length} 个脚本`, "received");
   } catch (error) {
     console.error("获取脚本列表失败:", error);
@@ -395,9 +395,8 @@ const fetchScript = async () => {
 const fetchDevices = async () => {
   await fetchScript();
   try {
-    const response = await fetch("/api/mqtt/latest"); // 通过Vite代理
-    const data = await response.json();
-    devices.value = data.data || [];
+    const response = await window.electronAPI.fetch(`${base}/mqtt/latest`); // 通过Vite代理
+    devices.value = response.data || [];
     addMessage("系统", `获取到 ${devices.value.length} 个设备`, "received");
   } catch (error) {
     console.error("获取设备列表失败:", error);

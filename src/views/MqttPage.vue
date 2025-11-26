@@ -152,9 +152,8 @@ const addMessage = (
 // 获取设备列表
 const fetchDevices = async () => {
   try {
-    const response = await fetch("/api/mqtt/latest"); // 通过Vite代理
-    const data = await response.json();
-    devices.value = data.data || [];
+    const response = await window.electronAPI.fetch("/api/mqtt/latest");
+    devices.value = response.data || [];
     addMessage("系统", `获取到 ${devices.value.length} 个设备`, "received");
   } catch (error) {
     console.error("获取设备列表失败:", error);

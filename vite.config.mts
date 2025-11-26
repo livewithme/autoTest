@@ -13,6 +13,9 @@ import ElementPlus from "unplugin-element-plus/vite"; // 仅自动引入样式
 
 export default defineConfig(({ command, mode }) => {
   return {
+    define: {
+      "import.meta.env.VITE_API_BASE": '"http://10.23.10.196:8217"',
+    },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
