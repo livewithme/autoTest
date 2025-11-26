@@ -1,6 +1,7 @@
 // 修改后的 mqtt.ts
 import { createRequire } from "module";
 import { EventEmitter } from "events";
+import { mainLogger } from "./logger";
 
 const BROKER_IP = "10.23.10.196";
 let client: any = null;
@@ -21,7 +22,7 @@ const options: any = {
   resubscribe: true, // 重连后自动重新订阅
 };
 
-console.log(`${JSON.stringify(options)} MQTT: connecting...`);
+mainLogger.info(`${JSON.stringify(options)} MQTT: connecting...`);
 
 async function connect(): Promise<void> {
   // 使用 Node 的 require 在运行时加载 mqtt，避免打包或浏览器版本在模块加载时触发对 navigator 的引用
@@ -39,13 +40,13 @@ async function connect(): Promise<void> {
     client.end(true);
   }
 
-  console.log(`正在连接到 MQTT 服务器: ${BROKER_IP}`);
+  mainLogger.info(`正在连接到 MQTT 服务器: ${BROKER_IP}`);
   client = mqtt.connect(`mqtt://${BROKER_IP}`, options);
 
   const c = client as any;
 
   c.on("connect", () => {
-    console.log("MQTT 已连接");
+    mainLogger.info("[MQTT] MQTT 已连接");
     // 重置重连延迟
     reconnectDelay = 8000;
 
@@ -61,29 +62,29 @@ async function connect(): Promise<void> {
   });
 
   c.on("close", (e: any) => {
-    console.log("MQTT 连接已关闭", JSON.stringify(e));
+    mainLogger.info("[MQTT] MQTT 连接已关闭", JSON.stringify(e));
     handleDisconnect();
   });
 
   c.on("disconnect", () => {
-    console.log("MQTT 服务器断开连接");
+    mainLogger.info("[MQTT] MQTT 服务器断开连接");
     handleDisconnect();
   });
 
   c.on("message", (topic: string, message: Buffer) => {
-    console.log("MQTT 收到消息:", topic, message.toString());
+    mainLogger.info("[MQTT] MQTT 收到消息:", topic, message.toString());
     // 使用事件发射器发送消息
     messageEmitter.emit("message", topic, message.toString());
   });
 
   c.on("offline", () => {
-    console.log("MQTT 离线");
+    mainLogger.info("[MQTT] MQTT 离线");
     handleDisconnect();
   });
 
   // 添加额外的事件监听
   c.on("reconnect", () => {
-    console.log("MQTT 正在重连...");
+    mainLogger.info("[MQTT] MQTT 正在重连...");
   });
 }
 
@@ -92,7 +93,7 @@ function handleDisconnect(): void {
     clearTimeout(reconnectTimeout);
   }
 
-  console.log(`将在 ${reconnectDelay / 1000} 秒后尝试重新连接...`);
+  mainLogger.info(`将在 ${reconnectDelay / 1000} 秒后尝试重新连接...`);
 
   reconnectTimeout = setTimeout(() => {
     connect();
@@ -109,7 +110,7 @@ function publish(topic: string, message: string): Promise<number> {
           console.error("发布消息时出错:", err);
           resolve(-2);
         } else {
-          console.log("已发布消息:", topic, message);
+          mainLogger.info("[MQTT] 已发布消息:", topic, message);
           resolve(0);
         }
       });
@@ -122,17 +123,17 @@ function publish(topic: string, message: string): Promise<number> {
 
 // 添加订阅方法
 function subscribe(topic: string | string[]): Promise<void> {
-  console.log("订阅:", topic);
+  mainLogger.info("[MQTT] 订阅:", topic);
   return new Promise((resolve, reject) => {
     if (client && client.connected) {
       client.subscribe(topic, { qos: 1 }, (err: any, granted: any) => {
-        console.log("subscribe result:", err, granted);
+        mainLogger.info("[MQTT] subscribe result:", err, granted);
         if (err) {
           console.error("订阅主题时出错:", err);
           reject(err);
         } else {
-          console.log("成功订阅主题:", topic);
-          console.log("订阅详情:", granted);
+          mainLogger.info("[MQTT] 成功订阅主题:", topic);
+          mainLogger.info("[MQTT] 订阅详情:", granted);
           resolve();
         }
       });
@@ -152,7 +153,7 @@ function unsubscribe(topic: string | string[]): Promise<void> {
           console.error("取消订阅主题时出错:", err);
           reject(err);
         } else {
-          console.log("成功取消订阅主题:", topic);
+          mainLogger.info("[MQTT] 成功取消订阅主题:", topic);
           resolve();
         }
       });
@@ -179,7 +180,7 @@ function disconnect(): Promise<void> {
 
     if (client) {
       client.end(true, () => {
-        console.log("MQTT 客户端已断开");
+        mainLogger.info("[MQTT] MQTT 客户端已断开");
         client = null;
         resolve();
       });

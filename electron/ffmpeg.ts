@@ -1,20 +1,21 @@
 import { spawn } from "child_process"; // 引入 chmod
 import { app } from "electron"; // 确保引入 app
 const chmod = promisify(fs.chmod);
+import { mainLogger } from "./logger";
 import path from "path";
 import fs from "fs";
 import { promisify } from "util";
 import os from "os";
 import originalFfmpegPath from "ffmpeg-static";
 import originalFfprobePath from "ffprobe-static";
-console.log("originalFfmpegPath", originalFfmpegPath);
-console.log("originalFfprobePath", originalFfprobePath);
+mainLogger.info("[FFmpeg] originalFfmpegPath", originalFfmpegPath);
+mainLogger.info("[FFmpeg] originalFfprobePath", originalFfprobePath);
 const exe = process.platform === "win32" ? ".exe" : "";
 
 // 1. 初始化默认值 (开发环境用)
 let ffmpegPath = originalFfmpegPath;
 let ffprobePath = originalFfprobePath.path;
-console.log("os.platform()", os.platform(), app.isPackaged);
+mainLogger.info("[FFmpeg] os.platform()", os.platform(), app.isPackaged);
 // 2. 生产环境路径修正 (打包后用)
 if (app.isPackaged) {
   // 推荐使用 app.isPackaged 代替 NODE_ENV 判断
@@ -27,16 +28,16 @@ if (app.isPackaged) {
   // 3. 检查并赋值
   if (fs.existsSync(targetFfmpeg)) {
     ffmpegPath = targetFfmpeg;
-    console.log(`[Main] ✅ FFmpeg found at: ${ffmpegPath}`);
+    mainLogger.info(`[FFmpeg] ✅ FFmpeg found at: ${ffmpegPath}`);
   } else {
-    console.error(`[Main] ❌ FFmpeg NOT found at: ${targetFfmpeg}`);
+    mainLogger.error(`[FFmpeg] ❌ FFmpeg NOT found at: ${targetFfmpeg}`);
   }
 
   if (fs.existsSync(targetFfprobe)) {
     ffprobePath = targetFfprobe;
-    console.log(`[Main] ✅ FFprobe found at: ${ffprobePath}`);
+    mainLogger.info(`[FFmpeg] ✅ FFprobe found at: ${ffprobePath}`);
   } else {
-    console.error(`[Main] ❌ FFprobe NOT found at: ${targetFfprobe}`);
+    mainLogger.error(`[FFmpeg] ❌ FFprobe NOT found at: ${targetFfprobe}`);
   }
 } else {
   if (ffmpegPath)
@@ -50,8 +51,8 @@ if (app.isPackaged) {
   );
 }
 
-console.log("最终 ffmpegPath=======>", ffmpegPath);
-console.log("最终 ffprobePath======>", ffprobePath);
+mainLogger.info("[FFmpeg] 最终 ffmpegPath=======>", ffmpegPath);
+mainLogger.info("[FFmpeg] 最终 ffprobePath======>", ffprobePath);
 
 const mkdtemp = promisify(fs.mkdtemp);
 const mkdir = promisify(fs.mkdir);
@@ -69,10 +70,13 @@ async function ensureExecutable(filePath: string) {
   try {
     // 尝试添加 0o755 权限 (rwxr-xr-x)
     await chmod(filePath, 0o755);
-    console.log(`Executable permission set for: ${filePath}`);
+    mainLogger.info(`[FFmpeg] Executable permission set for: ${filePath}`);
   } catch (e) {
     // 如果文件不存在或不是文件，会抛出错误
-    console.warn(`Could not set executable permission on ${filePath}:`, e);
+    mainLogger.warn(
+      `[FFmpeg] Could not set executable permission on ${filePath}:`,
+      e
+    );
     // 忽略错误，让后续的 spawn 失败来抛出原始错误
   }
 }
@@ -98,8 +102,8 @@ export async function extractKeyframes(
   input: string,
   opts?: { outputDir?: string; pattern?: string }
 ): Promise<string[]> {
-  console.log("最终 ffmpegPath=======>", ffmpegPath);
-  console.log("最终 ffprobePath======>", ffprobePath);
+  mainLogger.info("[FFmpeg] 最终 ffmpegPath=======>", ffmpegPath);
+  mainLogger.info("[FFmpeg] 最终 ffprobePath======>", ffprobePath);
   // determine ffmpeg command: prefer ffmpeg-static, fall back to system 'ffmpeg'
   const candidates = [] as string[];
   if (ffmpegPath) candidates.push(ffmpegPath as string);
@@ -178,7 +182,7 @@ export async function extractKeyframes(
   }
 
   const duration = await probeDuration(input, cmd || "ffmpeg");
-  console.log("duration", duration);
+  mainLogger.info("[FFmpeg] duration", duration);
   // Calculate optimal keyframe count and interval
   const maxKeyframes = 20;
   const minInterval = 1; // 1 second minimum interval
@@ -192,8 +196,8 @@ export async function extractKeyframes(
   }
   // At least 1 keyframe, at most 20
   keyframeCount = Math.max(1, Math.min(maxKeyframes, keyframeCount));
-  console.log(
-    `Video duration: ${duration}s, extracting ${keyframeCount} keyframes with ~${interval.toFixed(
+  mainLogger.info(
+    `[FFmpeg] Video duration: ${duration}s, extracting ${keyframeCount} keyframes with ~${interval.toFixed(
       2
     )}s interval`
   );
@@ -224,7 +228,7 @@ export async function extractKeyframes(
     outputPattern,
     "-y",
   ];
-  console.log(cmd, args);
+  mainLogger.info(`[CMD] ${cmd} ${args.join(" ")}`);
   const res = await spawnPromise(cmd, args);
   if (res.code !== 0) {
     throw new Error(`ffmpeg failed: ${res.stderr || res.stdout}`);
@@ -378,7 +382,7 @@ export async function transcode(input: string, output: string): Promise<void> {
   const args = ["-i", input, output, "-y"];
 
   // 4. 执行
-  console.log(`[FFmpeg] Running: ${cmd} ${args.join(" ")}`);
+  mainLogger.info(`[FFmpeg] Running: ${cmd} ${args.join(" ")}`);
   const res = await spawnPromise(cmd, args);
 
   if (res.code !== 0) {
