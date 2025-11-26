@@ -253,6 +253,18 @@ ipcMain.handle("mqtt:getClient", async () => {
   return { connected: !!client && !!client.connected };
 });
 
+ipcMain.handle("mqtt:status", async () => {
+  try {
+    const { getStatus } = await loadMqttModule();
+    if (getStatus) {
+      return { success: true, status: getStatus() };
+    }
+    return { success: false, error: "getStatus not available" };
+  } catch (e: any) {
+    return { success: false, error: e?.message || String(e) };
+  }
+});
+
 ipcMain.handle("mqtt:subscribe", async (_, topic: string) => {
   const { subscribe } = await loadMqttModule();
   return subscribe(topic);

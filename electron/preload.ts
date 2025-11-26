@@ -1,4 +1,3 @@
-import { subscribe } from "diagnostics_channel";
 import { contextBridge, ipcRenderer } from "electron";
 export const api = {
   task: {
@@ -54,6 +53,7 @@ export const api = {
     publish: (topic: string, message: string) =>
       ipcRenderer.invoke("mqtt:publish", topic, message),
     getClient: () => ipcRenderer.invoke("mqtt:getClient"),
+    getStatus: () => ipcRenderer.invoke("mqtt:status"),
     connect: () => ipcRenderer.invoke("mqtt:connect"),
     onMessage: (listener: (topic: string, message: string) => void) => {
       const subscription = (
