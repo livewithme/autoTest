@@ -3,6 +3,18 @@ import { createRequire } from "module";
 import { EventEmitter } from "events";
 import { mainLogger } from "./logger";
 
+// Ensure mqtt-packet is statically included by bundlers/builds.
+// Some bundlers may tree-shake or fail to include transitive deps that
+// are only `require`d dynamically by `mqtt`. Adding a direct require
+// here forces the module to be present in packaged builds.
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require("mqtt-packet");
+} catch (e) {
+  // If it's not present, we'll continue — mqtt will try to load it at runtime.
+  mainLogger && mainLogger.warn && mainLogger.warn("mqtt-packet not pre-included:", (e as any)?.message || String(e));
+}
+
 const BROKER_HOST = process.env.MQTT_HOST || "10.23.10.196";
 const BROKER_PORT = Number(process.env.MQTT_PORT || 1883);
 const BROKER_PROTOCOL = process.env.MQTT_PROTOCOL || "mqtt"; // mqtt or mqtts
