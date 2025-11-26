@@ -273,6 +273,10 @@ ipcMain.handle("fetch", async (_, url: string, options?: RequestInit) => {
   }
 });
 
+ipcMain.handle("get-logs-path", async () => {
+  return path.join(app.getPath("userData"), "logs");
+});
+
 // The built directory structure
 //
 // ├─┬─┬ dist

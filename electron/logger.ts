@@ -3,7 +3,7 @@ import { ipcMain } from "electron";
 import log4js, { Logger as Log4jsLogger, Configuration } from "log4js";
 import path from "path";
 import { app } from "electron";
-const isDev = app.isPackaged;
+const isDev = !app.isPackaged;
 export class UnifiedLogger {
   private initialized: boolean = false;
   private static instance: UnifiedLogger;

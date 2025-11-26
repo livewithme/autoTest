@@ -102,8 +102,17 @@ function openGithub() {
   ElMessage.info("暂未开发");
   // window.api?.openExternal("https://github.com/yourname/ezipTools");
 }
-function openLogs() {
-  ElMessage.info("暂未开发");
-  // window.api?.openPath("./logs");
+
+// 修改这个函数来打开日志目录
+async function openLogs() {
+  try {
+    // 获取日志目录路径
+    const logsPath = await window.electronAPI.getLogPath();
+    // 使用系统默认方式打开目录
+    window.electronAPI.shell.openPath(logsPath);
+  } catch (error) {
+    console.error("打开日志目录失败:", error);
+    ElMessage.error("打开日志目录失败");
+  }
 }
 </script>

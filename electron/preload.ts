@@ -86,6 +86,7 @@ export const api = {
   fetch: async (url: string, options?: RequestInit) => {
     return await ipcRenderer.invoke("fetch", url, options);
   },
+  getLogPath: () => ipcRenderer.invoke("get-logs-path"),
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;

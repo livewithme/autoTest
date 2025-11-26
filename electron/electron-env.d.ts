@@ -1,5 +1,7 @@
 /// <reference types="vite-plugin-electron/electron-env" />
 
+import { get } from "node_modules/axios/index.d.cts";
+
 declare namespace NodeJS {
   interface ProcessEnv {
     /**
@@ -90,6 +92,7 @@ interface ElectronAPI {
     url: string,
     options?: RequestInit
   ) => Promise<{ data: any; result: number; message: string }>;
+  getLogPath: () => Promise<string>;
 }
 
 interface Window {
