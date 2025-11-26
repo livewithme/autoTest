@@ -52,7 +52,7 @@
             class="text-sm font-semibold scale-80"
             :class="$route.path === '/list' ? 'text-blue-600' : 'text-gray-600'"
           >
-            ezips
+            文件
           </div>
         </div>
       </router-link>
@@ -69,7 +69,7 @@
             class="text-sm font-semibold scale-80"
             :class="$route.path === '/png' ? 'text-blue-600' : 'text-gray-600'"
           >
-            ezips
+            图片
           </div>
         </div>
       </router-link>
@@ -90,7 +90,7 @@
               $route.path === '/video' ? 'text-blue-600' : 'text-gray-600'
             "
           >
-            ezips
+            视频
           </div>
         </div>
       </router-link>
@@ -111,7 +111,7 @@
               $route.path === '/about' ? 'text-blue-600' : 'text-gray-600'
             "
           >
-            ezips
+            设置
           </div>
         </div>
       </router-link>
