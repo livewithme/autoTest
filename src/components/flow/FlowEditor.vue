@@ -6,19 +6,19 @@
       <el-button type="primary" @click="goBack" :icon="ArrowLeft">
         返回列表
       </el-button>
-      <h2
+      <div
         v-if="!renameVisible && flowName"
         @click="renameVisible = true"
         class="mx-4 cursor-pointer px-2 py-1 rounded hover:bg-gray-100 transition-colors"
       >
         {{ flowName }}
-      </h2>
+    </div>
       <el-input
         v-else
         ref="nameInput"
         v-model="flowName"
         size="small"
-        class="mx-4 text-lg border-none bg-transparent"
+        class="name-input mx-4 text-lg border-none bg-transparent max-w-[50%]"
         @blur="submitName"
         @keyup.enter="submitName"
         placeholder="请输入名称"
@@ -409,3 +409,9 @@ const loadFlowData = async (id) => {
   }
 };
 </script>
+
+<style scoped>
+.name-input :deep(.el-input__inner) {
+  text-align: center;
+}
+</style>
