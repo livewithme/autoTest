@@ -278,7 +278,7 @@ const getMessageClass = (message: Message) => {
 
   return baseClasses;
 };
-
+const currentIdx = ref(0);
 const executeScript = async () => {
   if (stateRunning.value) {
     return ElMessage.warning("脚本正在运行中");
@@ -302,16 +302,21 @@ const executeScript = async () => {
     console.log(`开始第 ${roundIdx + 1} 轮`);
     if (!stateRunning.value) {
       ElMessage.warning("脚本运行已停止");
-      window.electronAPI.logger.error("Script execution cancelled.");
+      window.electronAPI.logger.error(
+        "[AUTO-TEST] Script execution cancelled."
+      );
       return;
     }
     window.electronAPI.logger.info(
       `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮开始 ==========`
     );
     for (let idx = 0; idx < jsonData.value.MSG_COMMANDS.length; idx++) {
+      currentIdx.value = idx;
       if (!stateRunning.value) {
         ElMessage.warning("脚本运行已停止");
-        window.electronAPI.logger.error("Script execution cancelled.");
+        window.electronAPI.logger.error(
+          "[AUTO-TEST] Script execution cancelled."
+        );
         return;
       }
       const pld = jsonData.value.MSG_COMMANDS[idx];
@@ -321,12 +326,12 @@ const executeScript = async () => {
         addMessage(PUB_TOPIC.value, payloadJson, "sent");
         console.log(`发送成功: ${PUB_TOPIC.value} ${payloadJson}`);
         window.electronAPI.logger.info(
-          `发送成功: ${PUB_TOPIC.value} ${payloadJson}`
+          `[SUB][${currentIdx.value}][${PUB_TOPIC.value}]:${payloadJson}`
         );
       } catch (error) {
         addMessage(PUB_TOPIC.value, payloadJson, "sent");
         window.electronAPI.logger.error(
-          `发送失败: ${PUB_TOPIC.value} ${payloadJson} ${error}`
+          `[SUB][${currentIdx.value}][${PUB_TOPIC.value}]:${payloadJson} ${error}`
         );
       }
 
@@ -340,16 +345,11 @@ const executeScript = async () => {
           needWaitTime * 1000
         );
         currentReplyAwaiter.value = null;
-        window.electronAPI.logger.info(
-          `收到回复: ${currentTopic.value} ${payloadJson} ${JSON.stringify(
-            result
-          )}`
-        );
         await sleep(COMMAND_DELAY_SECONDS.value * 1000);
-      } catch (error) {
+      } catch (error: any) {
         currentReplyAwaiter.value = null;
         window.electronAPI.logger.warn(
-          `等待超时或出错: ${currentTopic.value} ${payloadJson} ${error.message}`
+          `[AUTO-TEST][${currentIdx.value}][${currentTopic.value}]:${payloadJson} ${error?.message}`
         );
       }
     }
@@ -385,7 +385,7 @@ const fetchScript = async () => {
     const response = await window.electronAPI.fetch(`${base}/workflows/`);
     scriptDatas.value = response.data || [];
     addMessage("系统", `获取到 ${scriptDatas.value.length} 个脚本`, "received");
-  } catch (error) {
+  } catch (error: any) {
     console.error("获取脚本列表失败:", error);
     addMessage("系统", `获取脚本列表失败: ${error.message}`, "received");
   }
@@ -398,7 +398,7 @@ const fetchDevices = async () => {
     const response = await window.electronAPI.fetch(`${base}/mqtt/latest`); // 通过Vite代理
     devices.value = response.data || [];
     addMessage("系统", `获取到 ${devices.value.length} 个设备`, "received");
-  } catch (error) {
+  } catch (error: any) {
     console.error("获取设备列表失败:", error);
     addMessage("系统", `获取设备列表失败: ${error.message}`, "received");
   }
@@ -470,8 +470,9 @@ onMounted(() => {
     // 监听消息
     window.electronAPI.mqtt.onMessage((topic, message) => {
       addMessage(topic, message, "received");
-      console.log("收到回复消息", message, currentReplyAwaiter.value);
-      window.electronAPI.logger.info(`收到消息${message}`);
+      window.electronAPI.logger.info(
+        `[PUB][${currentIdx.value}][${topic}]:${message}`
+      );
       if (currentReplyAwaiter.value) {
         const mes = JSON.parse(message);
         currentReplyAwaiter.value.feed(mes);
@@ -480,7 +481,7 @@ onMounted(() => {
 
     // 获取设备列表
     fetchDevices();
-  } catch (error) {
+  } catch (error: any) {
     console.error("初始化MQTT失败:", error);
     addMessage("系统", `初始化失败: ${error.message}`, "received");
   }
