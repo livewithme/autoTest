@@ -215,7 +215,7 @@ const handleFileSelect = (event: Event) => {
 const currentReplyAwaiter = ref<ReplyAwaiter | null>(null);
 const jsonData = ref<any>(null);
 const stateRunning = ref(false);
-const stopExecutor = () => {
+const stopExecutor = async () => {
   if (stateRunning.value) {
     stateRunning.value = false;
     if (currentReplyAwaiter.value) {
@@ -283,6 +283,12 @@ const executeScript = async () => {
   if (stateRunning.value) {
     return ElMessage.warning("脚本正在运行中");
   }
+  const loggerResult = await window.electronAPI.logger.createMqttLogger(
+    currentTopic.value
+  );
+  if (!loggerResult.success) {
+    window.electronAPI.logger.error("Failed to create MQTT logger");
+  }
   // 1. 订阅topic 消息
   subscribeToTopic();
   ElMessage.success("订阅成功");
@@ -302,19 +308,25 @@ const executeScript = async () => {
     console.log(`开始第 ${roundIdx + 1} 轮`);
     if (!stateRunning.value) {
       ElMessage.warning("脚本运行已停止");
-      window.electronAPI.logger.error(
+      window.electronAPI.logger.mqttLog(
+        currentTopic.value,
+        "error",
         "[AUTO-TEST] Script execution cancelled."
       );
       return;
     }
-    window.electronAPI.logger.info(
+    window.electronAPI.logger.mqttLog(
+      currentTopic.value,
+      "info",
       `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮开始 ==========`
     );
     for (let idx = 0; idx < jsonData.value.MSG_COMMANDS.length; idx++) {
       currentIdx.value = idx;
       if (!stateRunning.value) {
         ElMessage.warning("脚本运行已停止");
-        window.electronAPI.logger.error(
+        window.electronAPI.logger.mqttLog(
+          currentTopic.value,
+          "error",
           "[AUTO-TEST] Script execution cancelled."
         );
         return;
@@ -325,12 +337,16 @@ const executeScript = async () => {
         await window.electronAPI.mqtt.publish(PUB_TOPIC.value, payloadJson);
         addMessage(PUB_TOPIC.value, payloadJson, "sent");
         console.log(`发送成功: ${PUB_TOPIC.value} ${payloadJson}`);
-        window.electronAPI.logger.info(
+        window.electronAPI.logger.mqttLog(
+          currentTopic.value,
+          "info",
           `[SUB][${currentIdx.value}][${PUB_TOPIC.value}]:${payloadJson}`
         );
       } catch (error) {
         addMessage(PUB_TOPIC.value, payloadJson, "sent");
-        window.electronAPI.logger.error(
+        window.electronAPI.logger.mqttLog(
+          currentTopic.value,
+          "error",
           `[SUB][${currentIdx.value}][${PUB_TOPIC.value}]:${payloadJson} ${error}`
         );
       }
@@ -348,12 +364,16 @@ const executeScript = async () => {
         await sleep(COMMAND_DELAY_SECONDS.value * 1000);
       } catch (error: any) {
         currentReplyAwaiter.value = null;
-        window.electronAPI.logger.warn(
+        window.electronAPI.logger.mqttLog(
+          currentTopic.value,
+          "warn",
           `[AUTO-TEST][${currentIdx.value}][${currentTopic.value}]:${payloadJson} ${error?.message}`
         );
       }
     }
-    window.electronAPI.logger.info(
+    window.electronAPI.logger.mqttLog(
+      currentTopic.value,
+      "info",
       `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮结束 ==========`
     );
   }
@@ -470,7 +490,9 @@ onMounted(() => {
     // 监听消息
     window.electronAPI.mqtt.onMessage((topic, message) => {
       addMessage(topic, message, "received");
-      window.electronAPI.logger.info(
+      window.electronAPI.logger.mqttLog(
+        topic,
+        "info",
         `[PUB][${currentIdx.value}][${topic}]:${message}`
       );
       if (currentReplyAwaiter.value) {

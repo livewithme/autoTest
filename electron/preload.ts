@@ -82,11 +82,20 @@ export const api = {
     error: async (message: string, ...args: unknown[]) => {
       await ipcRenderer.invoke("log-error", message, ...args);
     },
+    getLogPath: () => ipcRenderer.invoke("get-logs-path"),
+    rotateLog: async () => {
+      await ipcRenderer.invoke("log-rotate");
+    },
+    createMqttLogger: async (topic: string) => {
+      return await ipcRenderer.invoke("mqtt-create-logger", topic);
+    },
+    mqttLog: async (topic: string, level: string, message: string) => {
+      return await ipcRenderer.invoke("mqtt-log", topic, level, message);
+    },
   },
   fetch: async (url: string, options?: RequestInit) => {
     return await ipcRenderer.invoke("fetch", url, options);
   },
-  getLogPath: () => ipcRenderer.invoke("get-logs-path"),
 };
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;

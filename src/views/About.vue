@@ -107,7 +107,7 @@ function openGithub() {
 async function openLogs() {
   try {
     // 获取日志目录路径
-    const logsPath = await window.electronAPI.getLogPath();
+    const logsPath = await window.electronAPI.logger.getLogPath();
     // 使用系统默认方式打开目录
     window.electronAPI.shell.openPath(logsPath);
   } catch (error) {

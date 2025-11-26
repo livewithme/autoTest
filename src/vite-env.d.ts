@@ -55,12 +55,15 @@ interface ElectronAPI {
     error: (message: string, ...args: unknown[]) => void;
     warn: (message: string, ...args: unknown[]) => void;
     debug: (message: string, ...args: unknown[]) => void;
+    getLogPath: () => Promise<string>;
+    rotateLog: () => Promise<void>;
+    createMqttLogger: (topic: string) => Promise<any>;
+    mqttLog: (topic: string, level: string, message: string) => Promise<any>;
   };
   fetch: (
     url: string,
     options?: RequestInit
   ) => Promise<{ data: any; result: number; message: string }>;
-  getLogPath: () => Promise<string>;
 }
 
 interface Window {
