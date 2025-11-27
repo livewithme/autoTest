@@ -1,3 +1,4 @@
+
 import { app, BrowserWindow, ipcMain, shell, dialog, protocol } from "electron";
 import path from "node:path";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ import { tmpdir } from "os";
 import { extractKeyframes, captureFrame, transcode } from "./ffmpeg";
 import { runMyTool } from "./ezip";
 import { mainLogger } from "./logger";
-
+import { connect, onMessage, subscribe, unsubscribe, getStatus, client, publish } from './mqtt'
 // NOTE: 自定义命令行
 ipcMain.handle("tool:run", async (_, args: string[]) => {
   try {
@@ -210,25 +211,18 @@ ipcMain.handle(
     return out;
   }
 );
-let mqttModule: any = null;
-async function loadMqttModule() {
-  if (!mqttModule) {
-    mqttModule = await import("./mqtt");
+
+onMessage((topic: string, message: string) => {
+  mainLogger.info("主进程收到MQTT消息，转发到渲染进程:", topic, message);
+  // 将消息通过IPC发送到渲染进程
+  if (win && !win.isDestroyed()) {
+    win.webContents.send("mqtt:message", topic, message);
   }
-  return mqttModule;
-}
+});
 // 设置回调监听
 ipcMain.handle("mqtt:connect", async () => {
   try {
-    const { connect, onMessage } = await loadMqttModule();
     await connect();
-    onMessage((topic: string, message: string) => {
-      mainLogger.info("主进程收到MQTT消息，转发到渲染进程:", topic, message);
-      // 将消息通过IPC发送到渲染进程
-      if (win && !win.isDestroyed()) {
-        win.webContents.send("mqtt:message", topic, message);
-      }
-    });
     // 不返回不可克隆的客户端对象，返回简单成功标识
     return { success: true };
   } catch (error) {
@@ -238,7 +232,6 @@ ipcMain.handle("mqtt:connect", async () => {
 });
 
 ipcMain.handle("mqtt:publish", async (_, topic: string, message: string) => {
-  const { publish } = await loadMqttModule();
   try {
     const res = await publish(topic, message);
     return { success: true, code: res };
@@ -248,14 +241,12 @@ ipcMain.handle("mqtt:publish", async (_, topic: string, message: string) => {
 });
 
 ipcMain.handle("mqtt:getClient", async () => {
-  const { client } = await loadMqttModule();
   // 不直接返回客户端实例（不可克隆），返回连接状态
   return { connected: !!client && !!client.connected };
 });
 
 ipcMain.handle("mqtt:status", async () => {
   try {
-    const { getStatus } = await loadMqttModule();
     if (getStatus) {
       return { success: true, status: getStatus() };
     }
@@ -266,12 +257,10 @@ ipcMain.handle("mqtt:status", async () => {
 });
 
 ipcMain.handle("mqtt:subscribe", async (_, topic: string) => {
-  const { subscribe } = await loadMqttModule();
   return subscribe(topic);
 });
 
 ipcMain.handle("mqtt:unsubscribe", async (_, topic: string) => {
-  const { unsubscribe } = await loadMqttModule();
   return unsubscribe(topic);
 });
 

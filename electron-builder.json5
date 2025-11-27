@@ -9,6 +9,11 @@
     "dist-electron",
     "dist",
     "node_modules/**/*",
+    "node_modules/mqtt/**/*",
+    "node_modules/mqtt-packet/**/*",
+    "node_modules/bl/**/*",
+    "node_modules/readable-stream/**/*",
+    "!**/*.map",
     // 排除原始文件，防止 ASAR 臃肿
     "!node_modules/ffprobe-static/bin/**/*",
     "!node_modules/ffmpeg-static/ffmpeg",

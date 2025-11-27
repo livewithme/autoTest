@@ -16,6 +16,17 @@ export default defineConfig(({ command, mode }) => {
     define: {
       "import.meta.env.VITE_API_BASE": '"http://10.23.10.196:8217"',
     },
+    optimizeDeps: {
+      exclude: ['mqtt', 'mqtt-packet', 'bl', 'readable-stream', 'buffer', 'events', 'process', 'stream']
+    },
+    ssr: {
+      external: ['mqtt']
+    },
+    build: {
+      rollupOptions: {
+        external: ['mqtt', 'mqtt-packet', 'bl', 'readable-stream', 'buffer', 'events', 'process', 'stream']
+      }
+    },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),

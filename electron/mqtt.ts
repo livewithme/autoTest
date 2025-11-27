@@ -1,19 +1,8 @@
 // 修改后的 mqtt.ts
-import { createRequire } from "module";
+// import { createRequire } from "module";
 import { EventEmitter } from "events";
 import { mainLogger } from "./logger";
-
-// Ensure mqtt-packet is statically included by bundlers/builds.
-// Some bundlers may tree-shake or fail to include transitive deps that
-// are only `require`d dynamically by `mqtt`. Adding a direct require
-// here forces the module to be present in packaged builds.
-try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  require("mqtt-packet");
-} catch (e) {
-  // If it's not present, we'll continue — mqtt will try to load it at runtime.
-  mainLogger && mainLogger.warn && mainLogger.warn("mqtt-packet not pre-included:", (e as any)?.message || String(e));
-}
+const mqtt = require('mqtt') as typeof import('mqtt')
 
 const BROKER_HOST = process.env.MQTT_HOST || "10.23.10.196";
 const BROKER_PORT = Number(process.env.MQTT_PORT || 1883);
@@ -39,9 +28,9 @@ const options: any = {
 mainLogger.info(`MQTT options: ${JSON.stringify(options)}. Broker: ${BROKER_PROTOCOL}://${BROKER_HOST}:${BROKER_PORT}`);
 
 async function connect(): Promise<void> {
-  // 使用 Node 的 require 在运行时加载 mqtt，避免打包或浏览器版本在模块加载时触发对 navigator 的引用
-  const require = createRequire(import.meta.url);
-  const mqtt = require("mqtt");
+  // // 使用 Node 的 require 在运行时加载 mqtt，避免打包或浏览器版本在模块加载时触发对 navigator 的引用
+  // const require = createRequire(import.meta.url);
+  // const mqtt = require("mqtt");
 
   // 清除之前的重连定时器
   if (reconnectTimeout) {
