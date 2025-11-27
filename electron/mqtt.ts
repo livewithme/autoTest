@@ -2,7 +2,7 @@
 // import { createRequire } from "module";
 import { EventEmitter } from "events";
 import { mainLogger } from "./logger";
-const mqtt = require('mqtt') as typeof import('mqtt')
+const mqtt = require("mqtt") as typeof import("mqtt");
 
 const BROKER_HOST = process.env.MQTT_HOST || "10.23.10.196";
 const BROKER_PORT = Number(process.env.MQTT_PORT || 1883);
@@ -17,7 +17,6 @@ const messageEmitter = new EventEmitter();
 
 // 连接选项
 const options: any = {
-  clientId: "electron-mqtt-client-" + require("crypto").randomUUID(),
   reconnectPeriod: 0, // 禁用自动重连，我们自己实现更精确的控制
   connectTimeout: 10000, // 10秒连接超时
   keepalive: 20, // 心跳包间隔20秒
@@ -25,7 +24,11 @@ const options: any = {
   resubscribe: true, // 重连后自动重新订阅
 };
 
-mainLogger.info(`MQTT options: ${JSON.stringify(options)}. Broker: ${BROKER_PROTOCOL}://${BROKER_HOST}:${BROKER_PORT}`);
+mainLogger.info(
+  `MQTT options: ${JSON.stringify(
+    options
+  )}. Broker: ${BROKER_PROTOCOL}://${BROKER_HOST}:${BROKER_PORT}`
+);
 
 async function connect(): Promise<void> {
   // // 使用 Node 的 require 在运行时加载 mqtt，避免打包或浏览器版本在模块加载时触发对 navigator 的引用
@@ -43,13 +46,16 @@ async function connect(): Promise<void> {
     client.end(true);
   }
 
-  mainLogger.info(`正在连接到 MQTT 服务器: ${BROKER_PROTOCOL}://${BROKER_HOST}:${BROKER_PORT}`);
+  mainLogger.info(
+    `正在连接到 MQTT 服务器: ${BROKER_PROTOCOL}://${BROKER_HOST}:${BROKER_PORT}`
+  );
   try {
     client = mqtt.connect({
       host: BROKER_HOST,
       port: BROKER_PORT,
       protocol: BROKER_PROTOCOL as any,
       ...options,
+      clientId: "electron-mqtt-client-" + require("crypto").randomUUID(),
     });
   } catch (e) {
     const errMsg = (e as any)?.stack ? (e as any).stack : String(e);
@@ -65,24 +71,36 @@ async function connect(): Promise<void> {
     mainLogger.info("[MQTT] MQTT 已连接");
     // 重置重连延迟
     reconnectDelay = 8000;
-
-    // 连接成功后自动订阅一些测试主题
-    // setTimeout(() => {
-    //   subscribe("up/+/+/+").catch((err) => console.error("自动订阅失败:", err));
-    // }, 1000);
+    messageEmitter.emit("status", {
+      state: "connected",
+      host: BROKER_HOST,
+      port: BROKER_PORT,
+    });
   });
 
   c.on("error", (error: any) => {
-    mainLogger.error("MQTT 连接错误:", error && error.stack ? error.stack : error);
+    messageEmitter.emit("status", { state: "error", error: error.message });
+    mainLogger.error(
+      "MQTT 连接错误:",
+      error && error.stack ? error.stack : error
+    );
     handleDisconnect();
   });
 
   c.on("close", (e: any) => {
+    messageEmitter.emit("status", {
+      state: "disconnected",
+      reason: JSON.stringify(e),
+    });
     mainLogger.info("[MQTT] MQTT 连接已关闭", JSON.stringify(e));
     handleDisconnect();
   });
 
   c.on("disconnect", () => {
+    messageEmitter.emit("status", {
+      state: "disconnected",
+      reason: "server_disconnect",
+    });
     mainLogger.info("[MQTT] MQTT 服务器断开连接");
     handleDisconnect();
   });
@@ -94,15 +112,21 @@ async function connect(): Promise<void> {
   });
 
   c.on("offline", () => {
+    messageEmitter.emit("status", { state: "offline" });
     mainLogger.info("[MQTT] MQTT 离线");
     handleDisconnect();
   });
 
   // expose status via emitter
-  messageEmitter.emit("status", { state: "connecting", host: BROKER_HOST, port: BROKER_PORT });
+  messageEmitter.emit("status", {
+    state: "connecting",
+    host: BROKER_HOST,
+    port: BROKER_PORT,
+  });
 
   // 添加额外的事件监听
   c.on("reconnect", () => {
+    messageEmitter.emit("status", { state: "reconnecting" });
     mainLogger.info("[MQTT] MQTT 正在重连...");
   });
 }
@@ -121,7 +145,10 @@ function handleDisconnect(): void {
   }
 
   mainLogger.info(`将在 ${reconnectDelay / 1000} 秒后尝试重新连接...`);
-
+  messageEmitter.emit("status", {
+    state: "reconnecting",
+    reason: `将在 ${reconnectDelay / 1000} 秒后尝试重新连接...`,
+  });
   reconnectTimeout = setTimeout(() => {
     connect();
     // 指数增长重连间隔，直到达到最大值
@@ -197,6 +224,12 @@ const onMessage = (callback: (topic: string, message: string) => void) => {
   return () => messageEmitter.removeListener("message", callback);
 };
 
+// 添加状态监听方法
+const onStatus = (callback: (status: any) => void) => {
+  messageEmitter.on("status", callback);
+  return () => messageEmitter.removeListener("status", callback);
+};
+
 // 添加断开连接方法
 function disconnect(): Promise<void> {
   return new Promise((resolve) => {
@@ -227,4 +260,5 @@ export {
   subscribe,
   unsubscribe,
   getStatus,
+  onStatus,
 };

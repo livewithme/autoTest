@@ -26,9 +26,19 @@
         v-for="message in messages"
         :key="message.id"
         class="mb-4 last:mb-0"
-        :class="message.type === 'sent' ? 'text-right' : 'text-left'"
+        :class="
+          message.type === 'alert'
+            ? 'text-center'
+            : message.type === 'sent'
+            ? 'text-right'
+            : 'text-left'
+        "
       >
+        <div v-if="message.type === 'alert'" class="text-sm scale-70">
+          {{ message.content }}
+        </div>
         <div
+          v-else
           class="inline-block max-w-xs md:max-w-md lg:max-w-lg rounded-lg p-3"
           :class="getMessageClass(message)"
         >
@@ -159,7 +169,7 @@ interface Message {
   id: string;
   topic: string;
   content: string;
-  type: "sent" | "received";
+  type: "sent" | "received" | "alert";
   timestamp: Date;
 }
 
@@ -388,7 +398,7 @@ const sleep = async (ms: number) => {
 const addMessage = (
   topic: string,
   content: string,
-  type: "sent" | "received"
+  type: "sent" | "received" | "alert"
 ) => {
   messages.value.push({
     id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -404,7 +414,7 @@ const fetchScript = async () => {
   try {
     const response = await window.electronAPI.fetch(`${base}/workflows/`);
     scriptDatas.value = response.data || [];
-    addMessage("系统", `获取到 ${scriptDatas.value.length} 个脚本`, "received");
+    addMessage("系统", `获取到 ${scriptDatas.value.length} 个脚本`, "alert");
   } catch (error: any) {
     console.error("获取脚本列表失败:", error);
     addMessage("系统", `获取脚本列表失败: ${error.message}`, "received");
@@ -417,21 +427,21 @@ const fetchDevices = async () => {
   try {
     const response = await window.electronAPI.fetch(`${base}/mqtt/latest`); // 通过Vite代理
     devices.value = response.data || [];
-    addMessage("系统", `获取到 ${devices.value.length} 个设备`, "received");
+    addMessage("系统", `获取到 ${devices.value.length} 个设备`, "alert");
   } catch (error: any) {
     console.error("获取设备列表失败:", error);
-    addMessage("系统", `获取设备列表失败: ${error.message}`, "received");
+    addMessage("系统", `获取设备列表失败: ${error.message}`, "alert");
   }
 };
 
 // 订阅主题
 const subscribeToTopic = async () => {
   if (!currentTopic.value.trim()) {
-    addMessage("系统", "请选择或输入一个主题", "received");
+    addMessage("系统", "请选择或输入一个主题", "alert");
     return;
   }
   const res = await window.electronAPI.mqtt.subscribe(currentTopic.value);
-  addMessage("系统", `已订阅主题: ${currentTopic.value}`, "received");
+  addMessage("系统", `已订阅主题: ${currentTopic.value}`, "alert");
 };
 
 // 发送消息
@@ -480,11 +490,11 @@ onMounted(() => {
       .connect()
       .then(() => {
         isConnected.value = true;
-        addMessage("系统", "MQTT 连接成功", "received");
+        addMessage("系统", "MQTT 连接成功", "alert");
       })
       .catch((error) => {
         console.error("MQTT连接失败:", error);
-        addMessage("系统", `MQTT 连接失败: ${error.message}`, "received");
+        addMessage("系统", `MQTT 连接失败: ${error.message}`, "alert");
       });
 
     // 监听消息
@@ -501,11 +511,44 @@ onMounted(() => {
       }
     });
 
+    // 监听MQTT状态变化
+    window.electronAPI.mqtt.onStatus((status: any) => {
+      console.log("MQTT状态变化:", status);
+      let message = status.reason || status.error;
+      if (!message)
+        switch (status.state) {
+          case "connecting":
+            isConnected.value = false;
+            message = `正在连接到 ${status.host}:${status.port}...`;
+            break;
+          case "connected":
+            isConnected.value = true;
+            message = "MQTT 连接成功";
+            break;
+          case "disconnected":
+            isConnected.value = false;
+            message = "MQTT 连接已断开";
+            break;
+          case "offline":
+            isConnected.value = false;
+            message = "MQTT 离线";
+            break;
+          case "reconnecting":
+            message = "MQTT 正在重连...";
+            break;
+          case "error":
+            isConnected.value = false;
+            message = "MQTT 错误: " + status.error;
+            break;
+        }
+      addMessage("系统", message, "alert");
+    });
+
     // 获取设备列表
     fetchDevices();
   } catch (error: any) {
     console.error("初始化MQTT失败:", error);
-    addMessage("系统", `初始化失败: ${error.message}`, "received");
+    addMessage("系统", `初始化失败: ${error.message}`, "alert");
   }
 });
 </script>

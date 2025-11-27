@@ -64,6 +64,12 @@ export const api = {
       ipcRenderer.on("mqtt:message", subscription);
       return () => ipcRenderer.removeListener("mqtt:message", subscription);
     },
+    onStatus: (listener: (status: any) => void) => {
+      const subscription = (_event: Electron.IpcRendererEvent, status: any) =>
+        listener(status);
+      ipcRenderer.on("mqtt:status", subscription);
+      return () => ipcRenderer.removeListener("mqtt:status", subscription);
+    },
     subscribe: (topic: string | string[]) =>
       ipcRenderer.invoke("mqtt:subscribe", topic),
     unsubscribe: (topic: string | string[]) =>

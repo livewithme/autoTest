@@ -1,4 +1,3 @@
-
 import { app, BrowserWindow, ipcMain, shell, dialog, protocol } from "electron";
 import path from "node:path";
 import fs from "node:fs";
@@ -9,7 +8,16 @@ import { tmpdir } from "os";
 import { extractKeyframes, captureFrame, transcode } from "./ffmpeg";
 import { runMyTool } from "./ezip";
 import { mainLogger } from "./logger";
-import { connect, onMessage, subscribe, unsubscribe, getStatus, client, publish } from './mqtt'
+import {
+  connect,
+  onMessage,
+  subscribe,
+  unsubscribe,
+  getStatus,
+  client,
+  publish,
+  onStatus,
+} from "./mqtt";
 // NOTE: 自定义命令行
 ipcMain.handle("tool:run", async (_, args: string[]) => {
   try {
@@ -219,6 +227,15 @@ onMessage((topic: string, message: string) => {
     win.webContents.send("mqtt:message", topic, message);
   }
 });
+
+onStatus((status: any) => {
+  mainLogger.info("主进程收到MQTT状态变更，转发到渲染进程:", status);
+  // 将状态变更通过IPC发送到渲染进程
+  if (win && !win.isDestroyed()) {
+    win.webContents.send("mqtt:status", status);
+  }
+});
+
 // 设置回调监听
 ipcMain.handle("mqtt:connect", async () => {
   try {

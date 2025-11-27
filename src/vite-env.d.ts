@@ -47,6 +47,7 @@ interface ElectronAPI {
     onMessage: (
       listener: (topic: string, message: string) => void
     ) => () => void;
+    onStatus: (status: any) => Promise<string>;
     subscribe: (topic: string) => Promise<void>;
     unsubscribe: (topic: string) => Promise<void>;
   };
