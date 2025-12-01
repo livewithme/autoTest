@@ -105,6 +105,10 @@ class ReplyAwaiter {
       this._cleanup();
     }
   }
+
+  getEventCode() {
+    return this.eventCode;
+  }
 }
 
 // 使用示例:

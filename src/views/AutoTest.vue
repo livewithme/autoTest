@@ -507,7 +507,15 @@ onMounted(() => {
       );
       if (currentReplyAwaiter.value) {
         const mes = JSON.parse(message);
-        currentReplyAwaiter.value.feed(mes);
+        if (mes.eveevent_code === currentReplyAwaiter.value.getEventCode()) {
+          currentReplyAwaiter.value.feed(mes);
+        } else {
+          window.electronAPI.logger.mqttLog(
+            topic,
+            "warn",
+            `[PUB][${currentIdx.value}][${topic}]:ignore ${message}`
+          );
+        }
       }
     });
 
@@ -524,6 +532,7 @@ onMounted(() => {
           case "connected":
             isConnected.value = true;
             message = "MQTT 连接成功";
+            subscribeToTopic();
             break;
           case "disconnected":
             isConnected.value = false;
