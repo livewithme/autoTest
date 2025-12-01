@@ -532,7 +532,7 @@ onMounted(() => {
           case "connected":
             isConnected.value = true;
             message = "MQTT 连接成功";
-            subscribeToTopic();
+            if (currentTopic.value) subscribeToTopic();
             break;
           case "disconnected":
             isConnected.value = false;
