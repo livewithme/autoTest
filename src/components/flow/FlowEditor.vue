@@ -12,7 +12,7 @@
         class="mx-4 cursor-pointer px-2 py-1 rounded hover:bg-gray-100 transition-colors"
       >
         {{ flowName }}
-    </div>
+      </div>
       <el-input
         v-else
         ref="nameInput"
@@ -36,15 +36,25 @@
         :class="[panelCollapsed ? 'w-[50px]' : 'w-[250px]']"
       >
         <div
-          class="flex items-center justify-between p-4 border-b border-gray-300"
+          class="flex items-center justify-between p-4 border-b border-gray-300 relative"
         >
           <h3 class="m-0 text-base" v-show="!panelCollapsed">节点类型</h3>
-          <el-button
+          <div
+            class="absolute right-3 border-none flex items-center justify-center"
             :icon="panelCollapsed ? 'Expand' : 'Fold'"
             @click="panelCollapsed = !panelCollapsed"
             circle
             size="small"
-          />
+          >
+            <div
+              v-if="!panelCollapsed"
+              class="icon-[material-symbols--cancel-outline] w-7 h-7"
+            ></div>
+            <div
+              v-else
+              class="icon-[material-symbols--arrow-circle-right-outline] w-7 h-7"
+            ></div>
+          </div>
         </div>
 
         <div class="p-4" v-show="!panelCollapsed">
