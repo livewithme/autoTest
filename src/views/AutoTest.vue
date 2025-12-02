@@ -3,7 +3,7 @@
     <div
       class="flex justify-between items-center mb-4 pb-2 border-b border-gray-200"
     >
-      <h2 class="text-xl font-bold text-gray-800 pl-2">MQTT执行日志</h2>
+      <div class="ml-2">MQTT日志</div>
       <div class="flex items-center">
         <div
           class="w-3 h-3 rounded-full mr-2"
@@ -12,6 +12,12 @@
         <span class="text-sm text-gray-600">
           {{ isConnected ? "已连接" : "未连接" }}
         </span>
+        <el-button class="ml-2" title="图表">
+          <div class="icon-[material-symbols--stacked-bar-chart]"></div>
+        </el-button>
+        <el-button class="ml-2" title="日志文件列表">
+          <div class="icon-[solar--folder-with-files-outline]"></div>
+        </el-button>
         <el-button class="ml-2" title="设置">
           <div class="icon-[material-symbols--settings-outline]"></div>
         </el-button>
@@ -150,6 +156,11 @@ import { ref, onMounted, nextTick } from "vue";
 import { Refresh } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ReplyAwaiter from "@/utils/ReplyAwaiter";
+import type { TabsPaneContext } from "element-plus";
+const activeName = ref("first");
+const handleClick = (tab: TabsPaneContext, event: Event) => {
+  console.log(tab, event);
+};
 const PUB_TOPIC = ref("");
 const SUB_TOPIC = ref("");
 const COMMAND_DELAY_SECONDS = ref(5);
