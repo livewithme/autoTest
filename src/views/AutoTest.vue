@@ -518,7 +518,13 @@ onMounted(() => {
       );
       if (currentReplyAwaiter.value) {
         const mes = JSON.parse(message);
-        if (mes.eveevent_code === currentReplyAwaiter.value.getEventCode()) {
+        console.log(
+          "Received message for ReplyAwaiter:",
+          mes,
+          currentReplyAwaiter.value.getEventCode(),
+          mes.event_code == currentReplyAwaiter.value.getEventCode()
+        );
+        if (mes.event_code == currentReplyAwaiter.value.getEventCode()) {
           currentReplyAwaiter.value.feed(mes);
         } else {
           window.electronAPI.logger.mqttLog(

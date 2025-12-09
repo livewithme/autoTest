@@ -32,6 +32,7 @@ class ReplyAwaiter {
    * 如果 payload.event_code 与实例的 eventCode 匹配，则解析 Promise 并清理资源
    */
   feed(payload: any) {
+    console.log("feed:", payload);
     if (
       payload.event_code === this.eventCode &&
       payload.event_result !== undefined

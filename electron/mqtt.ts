@@ -159,7 +159,7 @@ function handleDisconnect(): void {
 function publish(topic: string, message: string): Promise<number> {
   return new Promise((resolve) => {
     if (client != null && client.connected) {
-      client.publish(topic, message, { qos: 1 }, (err: any) => {
+      client.publish(topic, message, { qos: 2 }, (err: any) => {
         if (err) {
           console.error("发布消息时出错:", err);
           resolve(-2);
