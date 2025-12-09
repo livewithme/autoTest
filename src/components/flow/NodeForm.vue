@@ -363,7 +363,7 @@ watch(
         });
       }
     }
-    watchfaceList.value = w.data.watchfaces || [];
+    watchfaceList.value = w.data || [];
     appsList.value = a.data || [];
     aodList.value = d.data || [];
     langList.value = l.data || [];
