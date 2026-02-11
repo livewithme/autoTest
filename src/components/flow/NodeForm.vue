@@ -273,7 +273,7 @@ watch(
     // 加载 这个board下的所有版本
     const res = await getProductVersions(
       targetWatch.model,
-      targetWatch.solution
+      targetWatch.solution,
     );
     console.log("versions:", res);
     versions.value = res.data;
@@ -281,7 +281,7 @@ watch(
       value: w.version,
       label: w.version,
     }));
-  }
+  },
 );
 
 watch(
@@ -296,7 +296,7 @@ watch(
         targetWatch.model,
         targetWatch.solution,
         formData.value.currentVersion,
-        formData.value.toVersion
+        formData.value.toVersion,
       ).catch((e) => {
         console.log("no diff:", e);
         return null;
@@ -305,29 +305,29 @@ watch(
         targetWatch.model,
         targetWatch.solution,
         formData.value.toVersion,
-        "watchface"
+        "watchface",
       ),
       getProductVersionsResource(
         targetWatch.model,
         targetWatch.solution,
         formData.value.toVersion,
-        "apps"
+        "apps",
       ),
       getProductVersionsResource(
         targetWatch.model,
         targetWatch.solution,
         formData.value.toVersion,
-        "aod"
+        "aod",
       ),
       getProductVersionsResource(
         targetWatch.model,
         targetWatch.solution,
         formData.value.toVersion,
-        "language"
+        "language",
       ),
     ]);
     const tempVersion = versions.value.filter(
-      (ver) => ver.version == formData.value.toVersion
+      (ver) => ver.version == formData.value.toVersion,
     );
     console.log("o:", o);
     // 判断当前版本 是否存在 bl_om
@@ -368,7 +368,7 @@ watch(
     aodList.value = d.data || [];
     langList.value = l.data || [];
     console.log("otaList:", otaList.value);
-  }
+  },
 );
 const pickSingle = (value, type) => {
   console.log("selected resources:", value, type);
@@ -385,9 +385,9 @@ const loadWatches = async () => {
   try {
     const res = await getAllWatches();
     console.log(res);
-    watches.value = res.data;
+    watches.value = res.data.items;
     // 接口返回的 data 数组
-    watchesOptions.value = res.data.map((w) => ({
+    watchesOptions.value = res.data.items.map((w) => ({
       value: w.mac,
       label: `${w.mac} (${w.model} / ${w.solution})`,
     }));
