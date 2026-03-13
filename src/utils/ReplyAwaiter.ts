@@ -35,7 +35,8 @@ class ReplyAwaiter {
     console.log("feed:", payload);
     if (
       payload.event_code === this.eventCode &&
-      payload.event_result !== undefined
+      payload.event_result !== undefined &&
+      payload.event_result !== null
     ) {
       this._done = true;
       if (this._resolve) {
@@ -63,7 +64,7 @@ class ReplyAwaiter {
         if (!this._done) {
           if (this._reject) {
             this._reject(
-              new Error(`Timeout waiting for event ${this.eventCode}`)
+              new Error(`Timeout waiting for event ${this.eventCode}`),
             );
           }
           this._cleanup();
@@ -100,7 +101,7 @@ class ReplyAwaiter {
       this._done = true;
       if (this._reject) {
         this._reject(
-          new Error(`Cancelled waiting for event ${this.eventCode}`)
+          new Error(`Cancelled waiting for event ${this.eventCode}`),
         );
       }
       this._cleanup();

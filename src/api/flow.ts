@@ -41,7 +41,9 @@ export const getLatestDevices = () => {
 };
 
 export const getAllWatches = () => {
-  return window.electronAPI.fetch(`${base}/devices`, { method: "GET" });
+  return window.electronAPI.fetch(`${base}/devices?skip=0&limit=1000`, {
+    method: "GET",
+  });
 };
 
 export const getProductVersions = (model: string, solution: string) => {
@@ -54,13 +56,13 @@ export const getProductVersionsResource = (
   model: string,
   solution: string,
   version: string,
-  type: string
+  type: string,
 ) => {
   return window.electronAPI.fetch(
     `${base}/v2/${model}/${solution}/${version}/${type}`,
     {
       method: "GET",
-    }
+    },
   );
 };
 
@@ -68,7 +70,7 @@ export const getProductVersionsDiff = (
   model: string,
   solution: string,
   cVersion: string,
-  nVersion: string
+  nVersion: string,
 ) => {
   const params = new URLSearchParams({
     from_version: cVersion,
@@ -77,7 +79,7 @@ export const getProductVersionsDiff = (
 
   return window.electronAPI.fetch(
     `${base}/ota_version/diff_v2/${model}/${solution}?${params.toString()}`,
-    { method: "GET" }
+    { method: "GET" },
   );
 };
 
