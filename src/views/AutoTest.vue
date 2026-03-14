@@ -36,8 +36,8 @@
           message.type === 'alert'
             ? 'text-center'
             : message.type === 'sent'
-            ? 'text-right'
-            : 'text-left'
+              ? 'text-right'
+              : 'text-left'
         "
       >
         <div v-if="message.type === 'alert'" class="text-sm scale-70">
@@ -156,11 +156,6 @@ import { ref, onMounted, nextTick } from "vue";
 import { Refresh } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ReplyAwaiter from "@/utils/ReplyAwaiter";
-import type { TabsPaneContext } from "element-plus";
-const activeName = ref("first");
-const handleClick = (tab: TabsPaneContext, event: Event) => {
-  console.log(tab, event);
-};
 const PUB_TOPIC = ref("");
 const SUB_TOPIC = ref("");
 const COMMAND_DELAY_SECONDS = ref(5);
@@ -305,7 +300,7 @@ const executeScript = async () => {
     return ElMessage.warning("脚本正在运行中");
   }
   const loggerResult = await window.electronAPI.logger.createMqttLogger(
-    currentTopic.value
+    currentTopic.value,
   );
   if (!loggerResult.success) {
     window.electronAPI.logger.error("Failed to create MQTT logger");
@@ -332,14 +327,14 @@ const executeScript = async () => {
       window.electronAPI.logger.mqttLog(
         currentTopic.value,
         "error",
-        "[AUTO-TEST] Script execution cancelled."
+        "[AUTO-TEST] Script execution cancelled.",
       );
       return;
     }
     window.electronAPI.logger.mqttLog(
       currentTopic.value,
       "info",
-      `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮开始 ==========`
+      `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮开始 ==========`,
     );
     for (let idx = 0; idx < jsonData.value.MSG_COMMANDS.length; idx++) {
       currentIdx.value = idx;
@@ -348,7 +343,7 @@ const executeScript = async () => {
         window.electronAPI.logger.mqttLog(
           currentTopic.value,
           "error",
-          "[AUTO-TEST] Script execution cancelled."
+          "[AUTO-TEST] Script execution cancelled.",
         );
         return;
       }
@@ -361,14 +356,14 @@ const executeScript = async () => {
         window.electronAPI.logger.mqttLog(
           currentTopic.value,
           "info",
-          `[SUB][${currentIdx.value}][${PUB_TOPIC.value}]:${payloadJson}`
+          `[SUB][${currentIdx.value}][${PUB_TOPIC.value}]:${payloadJson}`,
         );
       } catch (error) {
         addMessage(PUB_TOPIC.value, payloadJson, "sent");
         window.electronAPI.logger.mqttLog(
           currentTopic.value,
           "error",
-          `[SUB][${currentIdx.value}][${PUB_TOPIC.value}]:${payloadJson} ${error}`
+          `[SUB][${currentIdx.value}][${PUB_TOPIC.value}]:${payloadJson} ${error}`,
         );
       }
 
@@ -379,7 +374,7 @@ const executeScript = async () => {
       try {
         // 等待回复
         const result = await currentReplyAwaiter.value.wait(
-          needWaitTime * 1000
+          needWaitTime * 1000,
         );
         currentReplyAwaiter.value = null;
         await sleep(COMMAND_DELAY_SECONDS.value * 1000);
@@ -388,14 +383,14 @@ const executeScript = async () => {
         window.electronAPI.logger.mqttLog(
           currentTopic.value,
           "warn",
-          `[AUTO-TEST][${currentIdx.value}][${currentTopic.value}]:${payloadJson} ${error?.message}`
+          `[AUTO-TEST][${currentIdx.value}][${currentTopic.value}]:${payloadJson} ${error?.message}`,
         );
       }
     }
     window.electronAPI.logger.mqttLog(
       currentTopic.value,
       "info",
-      `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮结束 ==========`
+      `========== 第 ${roundIdx + 1}/${REPEAT_TIMES.value} 轮结束 ==========`,
     );
   }
   stateRunning.value = false;
@@ -409,7 +404,7 @@ const sleep = async (ms: number) => {
 const addMessage = (
   topic: string,
   content: string,
-  type: "sent" | "received" | "alert"
+  type: "sent" | "received" | "alert",
 ) => {
   messages.value.push({
     id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -514,7 +509,7 @@ onMounted(() => {
       window.electronAPI.logger.mqttLog(
         topic,
         "info",
-        `[PUB][${currentIdx.value}][${topic}]:${message}`
+        `[PUB][${currentIdx.value}][${topic}]:${message}`,
       );
       if (currentReplyAwaiter.value) {
         const mes = JSON.parse(message);
@@ -522,7 +517,7 @@ onMounted(() => {
           "Received message for ReplyAwaiter:",
           mes,
           currentReplyAwaiter.value.getEventCode(),
-          mes.event_code == currentReplyAwaiter.value.getEventCode()
+          mes.event_code == currentReplyAwaiter.value.getEventCode(),
         );
         if (mes.event_code == currentReplyAwaiter.value.getEventCode()) {
           currentReplyAwaiter.value.feed(mes);
@@ -530,7 +525,7 @@ onMounted(() => {
           window.electronAPI.logger.mqttLog(
             topic,
             "warn",
-            `[PUB][${currentIdx.value}][${topic}]:ignore ${message}`
+            `[PUB][${currentIdx.value}][${topic}]:ignore ${message}`,
           );
         }
       }

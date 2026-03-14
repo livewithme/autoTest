@@ -12,6 +12,9 @@ let reconnectTimeout: NodeJS.Timeout | null = null;
 let reconnectDelay = 8000; // 初始重连延迟8秒
 const MAX_RECONNECT_DELAY = 64000; // 最大重连延迟64秒
 
+// 生成一次客户端ID，在应用生命周期内保持不变
+const clientId = "electron-mqtt-client-" + require("crypto").randomUUID();
+
 // 创建全局事件发射器用于消息传递
 const messageEmitter = new EventEmitter();
 
@@ -49,13 +52,15 @@ async function connect(): Promise<void> {
   mainLogger.info(
     `正在连接到 MQTT 服务器: ${BROKER_PROTOCOL}://${BROKER_HOST}:${BROKER_PORT}`
   );
+  mainLogger.info(`MQTT Client ID: ${clientId}`);
+  
   try {
     client = mqtt.connect({
       host: BROKER_HOST,
       port: BROKER_PORT,
       protocol: BROKER_PROTOCOL as any,
       ...options,
-      clientId: "electron-mqtt-client-" + require("crypto").randomUUID(),
+      clientId: clientId,
     });
   } catch (e) {
     const errMsg = (e as any)?.stack ? (e as any).stack : String(e);
@@ -69,6 +74,7 @@ async function connect(): Promise<void> {
 
   c.on("connect", () => {
     mainLogger.info("[MQTT] MQTT 已连接");
+    mainLogger.info("[MQTT] Connected with Client ID:", c.options.clientId);
     // 重置重连延迟
     reconnectDelay = 8000;
     messageEmitter.emit("status", {
@@ -82,7 +88,8 @@ async function connect(): Promise<void> {
     messageEmitter.emit("status", { state: "error", error: error.message });
     mainLogger.error(
       "MQTT 连接错误:",
-      error && error.stack ? error.stack : error
+      error && error.stack ? error.stack : error,
+      "Client ID:", c.options.clientId
     );
     handleDisconnect();
   });
@@ -93,15 +100,21 @@ async function connect(): Promise<void> {
       reason: JSON.stringify(e),
     });
     mainLogger.info("[MQTT] MQTT 连接已关闭", JSON.stringify(e));
+    // 添加更详细的日志信息
+    if(client && client.options) {
+      mainLogger.info("[MQTT] 关闭时使用的Client ID:", client.options.clientId);
+    }
     handleDisconnect();
   });
 
-  c.on("disconnect", () => {
+  c.on("disconnect", (packet: any) => {
     messageEmitter.emit("status", {
       state: "disconnected",
       reason: "server_disconnect",
     });
-    mainLogger.info("[MQTT] MQTT 服务器断开连接");
+    // 记录断开连接的详细信息
+    mainLogger.info("[MQTT] MQTT 服务器断开连接，断开包:", packet ? JSON.stringify(packet) : 'no packet');
+    mainLogger.info("[MQTT] 断开连接时的Client ID:", c.options.clientId);
     handleDisconnect();
   });
 
