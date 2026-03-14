@@ -106,6 +106,24 @@
           执行
         </el-button>
       </div>
+      <div class="flex mb-3 items-center" v-if="originalMacAddress">
+        <label class="mr-2 text-gray-700 whitespace-nowrap">设备MAC:</label>
+        <el-select
+          v-model="originalMacAddress"
+          filterable
+          placeholder="请选择新MAC地址"
+          class="flex-1"
+          @change="onSelectedMacChange"
+        >
+          <el-option
+            v-for="device in filteredDevices"
+            :key="device.mac"
+            :label="`${device.mac} (${device.model}/${device.solution})`"
+            :value="device.mac"
+          />
+        </el-select>
+      </div>
+
       <div class="flex mb-3 items-center">
         <label class="mr-2 text-gray-700 whitespace-nowrap">主题:</label>
         <el-select
@@ -156,6 +174,7 @@ import { ref, onMounted, nextTick } from "vue";
 import { Refresh } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ReplyAwaiter from "@/utils/ReplyAwaiter";
+import { getAllWatches } from "@/api/flow"; // 导入getAllWatches函数
 const PUB_TOPIC = ref("");
 const SUB_TOPIC = ref("");
 const COMMAND_DELAY_SECONDS = ref(5);
@@ -169,6 +188,7 @@ interface Device {
   topic: string;
   ip: string;
   updated_at: string;
+  mac?: string; // 添加mac字段
 }
 
 interface Message {
@@ -178,6 +198,10 @@ interface Message {
   type: "sent" | "received" | "alert";
   timestamp: Date;
 }
+
+// 新增：MAC地址替换相关变量
+const originalMacAddress = ref("");
+const filteredDevices = ref<any[]>([]);
 
 const devices = ref<Device[]>([]);
 const scriptDatas = ref<any[]>([]);
@@ -209,15 +233,84 @@ const triggerFileSelect = () => {
     fileInput.value.click();
   }
 };
-const handleScriptChange = (event: Event) => {
-  console.log(event);
+const handleScriptChange = async (event: any) => {
   const data = scriptDatas.value.find((item) => {
-    console.log(item.device, event);
     return item.device === event;
   });
-  console.log(data);
-  jsonData.value = data.workflow_data;
-  loadScript();
+
+  if (data) {
+    jsonData.value = data.workflow_data;
+
+    // 尝试从jsonData中提取MAC地址
+    originalMacAddress.value = extractMacAddress(jsonData.value);
+    console.log("originalMacAddress:", originalMacAddress.value);
+    if (originalMacAddress.value) {
+      // 加载与原始MAC相同model和solution的设备
+      await loadFilteredDevices();
+    }
+
+    loadScript();
+  }
+};
+
+// 新增：加载过滤后的设备列表
+const loadFilteredDevices = async () => {
+  try {
+    const response = await getAllWatches();
+    console.log("所有设备列表:", response);
+    const allDevices = response.data.items || [];
+
+    // 从原始MAC地址中提取model和solution
+    if (originalMacAddress.value) {
+      const targetDevice = allDevices.find(
+        (d: any) => d.mac === originalMacAddress.value,
+      );
+      if (targetDevice) {
+        const model = targetDevice.model;
+        const solution = targetDevice.solution;
+
+        // 过滤出与原始MAC具有相同model和solution的设备
+        filteredDevices.value = allDevices.filter(
+          (device: any) =>
+            device.model === model && device.solution === solution,
+        );
+      }
+    }
+  } catch (error) {
+    console.error("获取设备列表失败:", error);
+    ElMessage.error("获取设备列表失败");
+  }
+};
+
+// 新增：当选择的新MAC地址改变时的处理
+const onSelectedMacChange = (newMac: string) => {
+  if (newMac && jsonData.value) {
+    // 更新jsonData中的MAC地址
+    updateJsonDataMacAddress(jsonData.value, originalMacAddress.value, newMac);
+  }
+};
+
+// 新增：递归更新JSON数据中的MAC地址
+const updateJsonDataMacAddress = (obj: any, oldMac: string, newMac: string) => {
+  for (const key in obj) {
+    if (typeof obj[key] === "object" && obj[key] !== null) {
+      updateJsonDataMacAddress(obj[key], oldMac, newMac);
+    } else if (typeof obj[key] === "string" && obj[key] === oldMac) {
+      // 只有当字符串完全匹配旧MAC地址时才替换
+      obj[key] = newMac;
+    }
+  }
+};
+
+// 新增：从JSON数据中提取MAC地址
+const extractMacAddress = (obj: any): string => {
+  const macs = obj.MSG_COMMANDS.map((n: any) => {
+    return n.mac;
+  });
+  console.log("extractMacAddress:", macs);
+  if (macs.length > 0) return macs[0];
+
+  return "";
 };
 // 处理文件选择
 const handleFileSelect = (event: Event) => {
@@ -348,6 +441,10 @@ const executeScript = async () => {
         return;
       }
       const pld = jsonData.value.MSG_COMMANDS[idx];
+      // 替换mac地址
+      if (originalMacAddress.value) {
+        pld.mac = originalMacAddress.value;
+      }
       const payloadJson = JSON.stringify(pld);
       try {
         await window.electronAPI.mqtt.publish(PUB_TOPIC.value, payloadJson);
@@ -436,7 +533,7 @@ const fetchDevices = async () => {
     addMessage("系统", `获取到 ${devices.value.length} 个设备`, "alert");
   } catch (error: any) {
     console.error("获取设备列表失败:", error);
-    addMessage("系统", `获取设备列表失败: ${error.message}`, "alert");
+    addMessage("系统", `获取脚本列表失败: ${error.message}`, "alert");
   }
 };
 
