@@ -447,7 +447,7 @@ const subscribeToTopic = async () => {
     return;
   }
   const res = await window.electronAPI.mqtt.subscribe(currentTopic.value);
-  addMessage("系统", `已订阅主题: ${currentTopic.value}`, "alert");
+  addMessage("系统", `已订阅主题: ${currentTopic.value} ${res}`, "alert");
 };
 
 // 发送消息

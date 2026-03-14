@@ -33,10 +33,15 @@ mainLogger.info(
   )}. Broker: ${BROKER_PROTOCOL}://${BROKER_HOST}:${BROKER_PORT}`
 );
 
+// 添加一个标志来表示是否正在连接
+let connectingInProgress = false;
+
 async function connect(): Promise<void> {
-  // // 使用 Node 的 require 在运行时加载 mqtt，避免打包或浏览器版本在模块加载时触发对 navigator 的引用
-  // const require = createRequire(import.meta.url);
-  // const mqtt = require("mqtt");
+  // 检查是否正在连接中，如果是则不重复连接
+  if (connectingInProgress) {
+    mainLogger.info('[MQTT] 连接已在进行中，跳过本次连接请求');
+    return;
+  }
 
   // 清除之前的重连定时器
   if (reconnectTimeout) {
@@ -44,15 +49,25 @@ async function connect(): Promise<void> {
     reconnectTimeout = null;
   }
 
-  // 如果已有连接，先结束它
-  if (client) {
+  // 只有当客户端存在且没有处于连接过程、并且不是已连接状态时才断开它
+  if (client && !client.connecting && client.connected !== true) {
+    mainLogger.info('[MQTT] 断开之前的连接');
     client.end(true);
+    client = null;
+  }
+
+  // 如果客户端已经连接，无需再连接
+  if (client && client.connected === true) {
+    mainLogger.info('[MQTT] 客户端已经连接，无需重复连接');
+    return;
   }
 
   mainLogger.info(
     `正在连接到 MQTT 服务器: ${BROKER_PROTOCOL}://${BROKER_HOST}:${BROKER_PORT}`
   );
   mainLogger.info(`MQTT Client ID: ${clientId}`);
+  
+  connectingInProgress = true;
   
   try {
     client = mqtt.connect({
@@ -65,6 +80,7 @@ async function connect(): Promise<void> {
   } catch (e) {
     const errMsg = (e as any)?.stack ? (e as any).stack : String(e);
     mainLogger.error("mqtt.connect threw:", errMsg);
+    connectingInProgress = false;
     // schedule reconnect
     handleDisconnect();
     return;
@@ -73,6 +89,7 @@ async function connect(): Promise<void> {
   const c = client as any;
 
   c.on("connect", () => {
+    connectingInProgress = false;
     mainLogger.info("[MQTT] MQTT 已连接");
     mainLogger.info("[MQTT] Connected with Client ID:", c.options.clientId);
     // 重置重连延迟
@@ -85,6 +102,7 @@ async function connect(): Promise<void> {
   });
 
   c.on("error", (error: any) => {
+    connectingInProgress = false;
     messageEmitter.emit("status", { state: "error", error: error.message });
     mainLogger.error(
       "MQTT 连接错误:",
@@ -95,6 +113,7 @@ async function connect(): Promise<void> {
   });
 
   c.on("close", (e: any) => {
+    connectingInProgress = false;
     messageEmitter.emit("status", {
       state: "disconnected",
       reason: JSON.stringify(e),
@@ -104,10 +123,14 @@ async function connect(): Promise<void> {
     if(client && client.options) {
       mainLogger.info("[MQTT] 关闭时使用的Client ID:", client.options.clientId);
     }
-    handleDisconnect();
+    // 只有当客户端不是被主动断开时才处理重连
+    if(client && client.disconnected !== true) {
+      handleDisconnect();
+    }
   });
 
   c.on("disconnect", (packet: any) => {
+    connectingInProgress = false;
     messageEmitter.emit("status", {
       state: "disconnected",
       reason: "server_disconnect",
@@ -125,6 +148,7 @@ async function connect(): Promise<void> {
   });
 
   c.on("offline", () => {
+    connectingInProgress = false;
     messageEmitter.emit("status", { state: "offline" });
     mainLogger.info("[MQTT] MQTT 离线");
     handleDisconnect();
@@ -148,6 +172,7 @@ async function connect(): Promise<void> {
 function getStatus() {
   return {
     connected: !!client && !!client.connected,
+    connecting: !!client && !!client.connecting,
     reconnectDelay,
   };
 }
@@ -252,6 +277,8 @@ function disconnect(): Promise<void> {
     }
 
     if (client) {
+      // 标记客户端为被主动断开，避免触发重连
+      client.disconnected = true;
       client.end(true, () => {
         mainLogger.info("[MQTT] MQTT 客户端已断开");
         client = null;

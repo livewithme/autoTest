@@ -35,8 +35,8 @@ class ReplyAwaiter {
     console.log("feed:", payload);
     if (
       payload.event_code === this.eventCode &&
-      payload.event_result !== undefined &&
-      payload.event_result !== null
+      ((payload.event_result !== undefined && payload.event_result !== null) ||
+        (payload.event_error !== undefined && payload.event_error !== null))
     ) {
       this._done = true;
       if (this._resolve) {
