@@ -21,7 +21,7 @@
         <el-button class="ml-2" title="日志文件列表">
           <div class="icon-[solar--folder-with-files-outline]"></div>
         </el-button>
-        <el-button class="ml-2" title="设置">
+        <el-button class="ml-2" title="设置" @click="toSettingPage">
           <div class="icon-[material-symbols--settings-outline]"></div>
         </el-button>
       </div>
@@ -275,6 +275,13 @@ const router = useRouter();
 const toFlowPage = async () => {
   try {
     await router.push({ path: "/flow" });
+  } catch (e) {
+    console.error("跳转失败", e);
+  }
+};
+const toSettingPage = async () => {
+  try {
+    await router.push({ path: "/setting" });
   } catch (e) {
     console.error("跳转失败", e);
   }

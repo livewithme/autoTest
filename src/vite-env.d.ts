@@ -26,18 +26,18 @@ interface ElectronAPI {
   ffmpeg: {
     extractKeyframes: (
       inputPath: string,
-      opts?: { outputDir?: string }
+      opts?: { outputDir?: string },
     ) => Promise<string[]>;
     captureFrame: (
       inputPath: string,
       timeSec: number,
-      opts?: { output?: string }
+      opts?: { output?: string },
     ) => Promise<string>;
     crop: (
       inputPath: string,
       startSec: number,
       durationSec: number,
-      opts?: { output?: string }
+      opts?: { output?: string },
     ) => Promise<string>;
   };
   mqtt: {
@@ -45,9 +45,9 @@ interface ElectronAPI {
     getClient: () => Promise<any>;
     connect: () => Promise<void>;
     onMessage: (
-      listener: (topic: string, message: string) => void
+      listener: (topic: string, message: string) => void,
     ) => () => void;
-    onStatus: (status: any) => Promise<string>;
+    onStatus: (listener: (status: any) => void) => () => void;
     subscribe: (topic: string) => Promise<void>;
     unsubscribe: (topic: string) => Promise<void>;
   };
@@ -61,9 +61,28 @@ interface ElectronAPI {
     createMqttLogger: (topic: string) => Promise<any>;
     mqttLog: (topic: string, level: string, message: string) => Promise<any>;
   };
+  app: {
+    getInfo: () => Promise<{
+      version: string;
+      electron: string;
+      platform: string;
+      arch: string;
+      isPackaged: boolean;
+    }>;
+  };
+  autoUpdater: {
+    checkForUpdates: () => Promise<any>;
+    downloadUpdate: () => Promise<any>;
+    installAndQuit: () => Promise<any>;
+    onUpdateAvailable: (listener: (info: any) => void) => () => void;
+    onUpdateNotAvailable: (listener: () => void) => () => void;
+    onError: (listener: (error: any) => void) => () => void;
+    onDownloadProgress: (listener: (progress: any) => void) => () => void;
+    onUpdateDownloaded: (listener: (info: any) => void) => () => void;
+  };
   fetch: (
     url: string,
-    options?: RequestInit
+    options?: RequestInit,
   ) => Promise<{ data: any; result: number; message: string }>;
 }
 

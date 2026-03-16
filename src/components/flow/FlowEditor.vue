@@ -179,10 +179,10 @@ const goBack = () => {
 const onConnect = (params) => {
   console.log("onConnect", params);
   const targetEdges = edges.value.filter(
-    (edge) => edge.target === params.target
+    (edge) => edge.target === params.target,
   );
   const sourceEdges = edges.value.filter(
-    (edge) => edge.source === params.source
+    (edge) => edge.source === params.source,
   );
   if (params.sourceHandle === params.targetHandle) {
     ElMessage.error("不能连接相同节点");
@@ -326,7 +326,7 @@ const getActionNodesInOrder = () => {
 
       // 只处理动作节点
       const node = nodes.value.find(
-        (n) => n.id === nodeId && n.type === "action"
+        (n) => n.id === nodeId && n.type === "action",
       );
       if (node) {
         orderedNodes.push(node);

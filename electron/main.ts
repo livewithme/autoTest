@@ -29,7 +29,7 @@ ipcMain.handle("tool:run", async (_, args: string[]) => {
 });
 /* 打开文件夹 */
 ipcMain.handle("shell:openPath", (_, p: string) =>
-  shell.openPath(path.dirname(p))
+  shell.openPath(path.dirname(p)),
 );
 // NOTE: 读取文件
 ipcMain.handle("fs:readFile", async (_, filePath: string) => {
@@ -45,7 +45,7 @@ ipcMain.handle(
       name, // 用户输入的任务名称（仅做文件名的一部分）
       buffer, // Uint8Array
       ext = "png",
-    }
+    },
   ) => {
     // 2. 拼一个临时目录，例如：/tmp/electron-clip-tasks/
     const dir = join(tmpdir(), "electron-clip-tasks");
@@ -61,11 +61,11 @@ ipcMain.handle(
 
     // 5. 返回绝对路径，供后续加入队列
     return filePath;
-  }
+  },
 );
 /* 让渲染进程能弹出系统文件选择 */
 ipcMain.handle("dialog:showOpenDialog", (_, opts) =>
-  dialog.showOpenDialog(opts)
+  dialog.showOpenDialog(opts),
 );
 /* ====== 1. 队列与并发控制 ====== */
 const MAX_PARALLEL = 2; // 默认并发
@@ -151,7 +151,7 @@ ipcMain.handle("task:run", async (_, id: string) => {
   return new Promise<Task>((resolve) => {
     const out = path.join(
       app.getPath("downloads"),
-      `${path.parse(t.name).name}_out.mp4`
+      `${path.parse(t.name).name}_out.mp4`,
     );
     queue.push({ id, input: t.filePath, output: out, resolve });
 
@@ -193,7 +193,7 @@ ipcMain.handle(
     if (!inputPath) throw new Error("inputPath required");
     const files = await extractKeyframes(inputPath, opts);
     return files;
-  }
+  },
 );
 ipcMain.handle(
   "ffmpeg:captureFrame",
@@ -201,7 +201,7 @@ ipcMain.handle(
     if (!inputPath) throw new Error("inputPath required");
     const out = await captureFrame(inputPath, timeSec, opts);
     return out;
-  }
+  },
 );
 ipcMain.handle(
   "ffmpeg:cropSegment",
@@ -210,14 +210,14 @@ ipcMain.handle(
     inputPath: string,
     startSec: number,
     durationSec: number,
-    opts?: { output?: string }
+    opts?: { output?: string },
   ) => {
     if (!inputPath) throw new Error("inputPath required");
     // call cropSegment exported from ffmpeg wrapper
     const { cropSegment } = await import("./ffmpeg");
     const out = await cropSegment(inputPath, startSec, durationSec, opts);
     return out;
-  }
+  },
 );
 
 onMessage((topic: string, message: string) => {
@@ -295,6 +295,91 @@ ipcMain.handle("get-logs-path", async () => {
   return path.join(app.getPath("userData"), "logs");
 });
 
+// App info for renderer
+ipcMain.handle("app:getInfo", () => {
+  return {
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    platform: process.platform,
+    arch: process.arch,
+    isPackaged: app.isPackaged,
+  };
+});
+
+// Auto-updater (optional)
+let autoUpdater: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  autoUpdater = require("electron-updater").autoUpdater;
+} catch (err) {
+  console.warn("electron-updater not installed, auto-update disabled.", err);
+}
+
+const sendAutoUpdaterEvent = (event: string, data?: any) => {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send(`autoUpdater:${event}`, data);
+  }
+};
+
+if (autoUpdater) {
+  autoUpdater.autoDownload = false;
+
+  autoUpdater.on("checking-for-update", () =>
+    sendAutoUpdaterEvent("checking-for-update"),
+  );
+  autoUpdater.on("update-available", (info: any) =>
+    sendAutoUpdaterEvent("update-available", info),
+  );
+  autoUpdater.on("update-not-available", (info: any) =>
+    sendAutoUpdaterEvent("update-not-available", info),
+  );
+  autoUpdater.on("error", (err: any) =>
+    sendAutoUpdaterEvent("error", { message: err?.message || String(err) }),
+  );
+  autoUpdater.on("download-progress", (progress: any) =>
+    sendAutoUpdaterEvent("download-progress", progress),
+  );
+  autoUpdater.on("update-downloaded", (info: any) =>
+    sendAutoUpdaterEvent("update-downloaded", info),
+  );
+}
+
+ipcMain.handle("autoUpdater:checkForUpdates", async () => {
+  if (!autoUpdater) {
+    return { success: false, error: "autoUpdater not configured" };
+  }
+  try {
+    const res = await autoUpdater.checkForUpdates();
+    return { success: true, result: res };
+  } catch (error: any) {
+    return { success: false, error: error?.message || String(error) };
+  }
+});
+
+ipcMain.handle("autoUpdater:downloadUpdate", async () => {
+  if (!autoUpdater) {
+    return { success: false, error: "autoUpdater not configured" };
+  }
+  try {
+    const res = await autoUpdater.downloadUpdate();
+    return { success: true, result: res };
+  } catch (error: any) {
+    return { success: false, error: error?.message || String(error) };
+  }
+});
+
+ipcMain.handle("autoUpdater:installAndQuit", () => {
+  if (!autoUpdater) {
+    return { success: false, error: "autoUpdater not configured" };
+  }
+  try {
+    autoUpdater.quitAndInstall();
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || String(error) };
+  }
+});
+
 // The built directory structure
 //
 // ├─┬─┬ dist
@@ -348,7 +433,7 @@ function createWindow() {
     // 确保路径安全，防止目录遍历攻击
     if (
       !filePath.startsWith(
-        app.isPackaged ? path.join(__dirname, "..") : process.env.DIST ?? ""
+        app.isPackaged ? path.join(__dirname, "..") : (process.env.DIST ?? ""),
       )
     ) {
       console.error("非法路径访问:", filePath);
@@ -369,8 +454,8 @@ function createWindow() {
         const fallbackPath = path.join(
           app.isPackaged
             ? path.join(__dirname, "..", "dist")
-            : process.env.DIST ?? "",
-          "index.html"
+            : (process.env.DIST ?? ""),
+          "index.html",
         );
         callback({ path: fallbackPath });
       } else {

@@ -27,26 +27,26 @@ export const api = {
     captureFrame: (
       inputPath: string,
       timeSec: number,
-      opts?: { output?: string }
+      opts?: { output?: string },
     ) =>
       ipcRenderer.invoke(
         "ffmpeg:captureFrame",
         inputPath,
         timeSec,
-        opts
+        opts,
       ) as Promise<string>,
     crop: (
       inputPath: string,
       startSec: number,
       durationSec: number,
-      opts?: { output?: string }
+      opts?: { output?: string },
     ) =>
       ipcRenderer.invoke(
         "ffmpeg:cropSegment",
         inputPath,
         startSec,
         durationSec,
-        opts
+        opts,
       ) as Promise<string>,
   },
   mqtt: {
@@ -59,7 +59,7 @@ export const api = {
       const subscription = (
         _event: Electron.IpcRendererEvent,
         topic: string,
-        message: string
+        message: string,
       ) => listener(topic, message);
       ipcRenderer.on("mqtt:message", subscription);
       return () => ipcRenderer.removeListener("mqtt:message", subscription);
@@ -99,6 +99,61 @@ export const api = {
       return await ipcRenderer.invoke("mqtt-log", topic, level, message);
     },
   },
+  app: {
+    getInfo: () => ipcRenderer.invoke("app:getInfo"),
+  },
+  autoUpdater: {
+    checkForUpdates: () => ipcRenderer.invoke("autoUpdater:checkForUpdates"),
+    downloadUpdate: () => ipcRenderer.invoke("autoUpdater:downloadUpdate"),
+    installAndQuit: () => ipcRenderer.invoke("autoUpdater:installAndQuit"),
+    onUpdateAvailable: (listener: (info: any) => void) => {
+      const subscription = (_: Electron.IpcRendererEvent, info: any) =>
+        listener(info);
+      ipcRenderer.on("autoUpdater:update-available", subscription);
+      return () =>
+        ipcRenderer.removeListener(
+          "autoUpdater:update-available",
+          subscription,
+        );
+    },
+    onUpdateNotAvailable: (listener: (info: any) => void) => {
+      const subscription = (_: Electron.IpcRendererEvent, info: any) =>
+        listener(info);
+      ipcRenderer.on("autoUpdater:update-not-available", subscription);
+      return () =>
+        ipcRenderer.removeListener(
+          "autoUpdater:update-not-available",
+          subscription,
+        );
+    },
+    onError: (listener: (error: any) => void) => {
+      const subscription = (_: Electron.IpcRendererEvent, error: any) =>
+        listener(error);
+      ipcRenderer.on("autoUpdater:error", subscription);
+      return () =>
+        ipcRenderer.removeListener("autoUpdater:error", subscription);
+    },
+    onDownloadProgress: (listener: (progress: any) => void) => {
+      const subscription = (_: Electron.IpcRendererEvent, progress: any) =>
+        listener(progress);
+      ipcRenderer.on("autoUpdater:download-progress", subscription);
+      return () =>
+        ipcRenderer.removeListener(
+          "autoUpdater:download-progress",
+          subscription,
+        );
+    },
+    onUpdateDownloaded: (listener: (info: any) => void) => {
+      const subscription = (_: Electron.IpcRendererEvent, info: any) =>
+        listener(info);
+      ipcRenderer.on("autoUpdater:update-downloaded", subscription);
+      return () =>
+        ipcRenderer.removeListener(
+          "autoUpdater:update-downloaded",
+          subscription,
+        );
+    },
+  },
   fetch: async (url: string, options?: RequestInit) => {
     return await ipcRenderer.invoke("fetch", url, options);
   },
@@ -106,7 +161,7 @@ export const api = {
 contextBridge.exposeInMainWorld("electronAPI", api);
 export type ElectronAPI = typeof api;
 function domReady(
-  condition: DocumentReadyState[] = ["complete", "interactive"]
+  condition: DocumentReadyState[] = ["complete", "interactive"],
 ) {
   return new Promise((resolve) => {
     if (condition.includes(document.readyState)) {

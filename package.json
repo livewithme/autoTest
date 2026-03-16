@@ -1,11 +1,11 @@
 {
-  "name": "ezip-tools",
+  "name": "auto-test",
   "private": true,
   "version": "1.0.0",
   "author": {
     "name": "wy"
   },
-  "description": "electron ezip-tools",
+  "description": "electron auto-test",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmitOnError false --skipLibCheck || true && vite build && electron-builder",

@@ -34,7 +34,7 @@ const routes: RouteRecordRaw[] = [
     meta: { title: "视频" },
   },
   {
-    path: "/about",
+    path: "/setting",
     name: "设置",
     component: () => import("@/views/About.vue"),
     meta: { title: "设置" },
