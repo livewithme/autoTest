@@ -543,8 +543,8 @@ const subscribeToTopic = async () => {
     addMessage("系统", "请选择或输入一个主题", "alert");
     return;
   }
-  const res = await window.electronAPI.mqtt.subscribe(currentTopic.value);
-  addMessage("系统", `已订阅主题: ${currentTopic.value} ${res}`, "alert");
+  await window.electronAPI.mqtt.subscribe(currentTopic.value);
+  addMessage("系统", `已订阅主题: ${currentTopic.value}`, "alert");
 };
 
 // 发送消息
