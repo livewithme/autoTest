@@ -2,7 +2,7 @@
 import { h, ref } from "vue";
 import { VueFlow, useVueFlow } from "@vue-flow/core";
 import DropzoneBackground from "@/components/DropzoneBackground.vue";
-import Sidebar from "@/components/Sidebar.vue";
+import Sidebar from "@/components/SideBar.vue";
 import useDragAndDrop from "@/components/useDnD";
 import { useDialog } from "@/components/dialog/useDialog.js";
 import Dialog from "@/components/dialog/Dialog.vue";
@@ -31,7 +31,7 @@ const dialogMsg = (id) => {
         gap: "8px",
       },
     },
-    [`Are you sure?`, h("br"), h("span", `[ELEMENT_ID: ${id}]`)]
+    [`Are you sure?`, h("br"), h("span", `[ELEMENT_ID: ${id}]`)],
   );
 };
 

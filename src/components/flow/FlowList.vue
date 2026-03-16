@@ -3,7 +3,10 @@
     <div
       class="list-header flex justify-between items-center p-5 bg-white border-b border-gray-300"
     >
-      <h2 class="m-0 text-xl">流程列表</h2>
+      <div class="flex items-center space-x-3">
+        <el-button type="text" :icon="ArrowLeft" @click="goBack" />
+        <h2 class="m-0 text-xl">流程列表</h2>
+      </div>
       <el-button type="primary" @click="createFlow" :icon="Plus">
         新建流程
       </el-button>
@@ -60,7 +63,7 @@
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus } from "@element-plus/icons-vue";
+import { Plus, ArrowLeft } from "@element-plus/icons-vue";
 import { getFlows, deleteFlowDefinition } from "@/api/flow";
 
 const router = useRouter();
@@ -86,6 +89,10 @@ const fetchFlowList = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+const goBack = () => {
+  router.push("/");
 };
 
 const createFlow = () => {

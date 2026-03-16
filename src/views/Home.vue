@@ -24,23 +24,9 @@ onMounted(async () => {
   maxParallel.value = await $api.task.setMaxParallel(0); // 读当前值
 });
 
-/* 文件选择 */
-async function addFiles() {
-  const { filePaths } = await (window as any).electronAPI.dialog.showOpenDialog(
-    {
-      properties: ["openFile", "multiSelections"],
-      filters: [{ name: "Videos", extensions: ["mov", "mp4", "mkv", "avi"] }],
-    }
-  );
-  if (filePaths?.length) tasks.value = await $api.task.add(filePaths);
-}
-
 /* 删除 & 清空 */
 async function removeOne(id: string) {
   tasks.value = await $api.task.remove(id);
-}
-async function removeAll() {
-  tasks.value = await $api.task.clear();
 }
 
 /* 执行转码 */
@@ -51,11 +37,6 @@ async function runTask(id: string) {
 /* 打开输出目录 */
 function openDir(p?: string) {
   if (p) $api.shell.openPath(p);
-}
-
-/* 动态改并发 */
-async function changeConcurrency() {
-  await $api.task.setMaxParallel(maxParallel.value);
 }
 </script>
 
@@ -106,10 +87,10 @@ async function changeConcurrency() {
                   t.status === 'running'
                     ? 'bg-blue-100 text-blue-700'
                     : t.status === 'success'
-                    ? 'bg-green-100 text-green-700'
-                    : t.status === 'error'
-                    ? 'bg-red-100 text-red-700'
-                    : 'bg-gray-100 text-gray-700'
+                      ? 'bg-green-100 text-green-700'
+                      : t.status === 'error'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-gray-100 text-gray-700'
                 "
               >
                 {{ t.status }}

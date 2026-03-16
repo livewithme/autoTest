@@ -123,7 +123,6 @@
 import { ref, onMounted, onUnmounted, computed } from "vue";
 import TimeBox from "@/components/TimeBox.vue";
 import { ElMessageBox, ElMessage, ElLoading } from "element-plus";
-import { ElementLoading } from "element-plus/es/components/loading/src/directive.mjs";
 
 // 常量定义
 const THUMBNAIL_WIDTH = 160;
@@ -196,7 +195,7 @@ const handleVideoLoaded = async () => {
     progress.value = 0;
     try {
       const paths: string[] = await window.electronAPI.ffmpeg.extractKeyframes(
-        selectedFile.value.path
+        selectedFile.value.path,
       );
       const newThumbs: string[] = [];
       for (let i = 0; i < paths.length; i++) {
@@ -277,28 +276,6 @@ const hideThumb = () => {
 };
 
 // 缩略图点击处理
-const handleThumbClick = (index: number) => {
-  if (video.value) {
-    video.value.currentTime = index + 1;
-    video.value.play();
-  }
-};
-
-// 下载所有缩略图
-const downloadAllThumbs = async () => {
-  for (let i = 0; i < thumbs.value.length; i++) {
-    const link = document.createElement("a");
-    link.href = thumbs.value[i];
-    link.download = `thumbnail-${formatTime(i + 1).replace(":", "-")}.jpg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    // 添加延迟避免浏览器限制
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-};
-
 // 清理资源
 const cleanup = () => {
   // 释放之前的 URL
@@ -360,16 +337,6 @@ onUnmounted(() => {
   cleanup();
 });
 
-const addToQueue = async () => {
-  if (!selectedFile.value) return;
-  // 1. 让用户输入任务名
-  const { value: name } = await ElMessageBox.prompt(
-    "请输入任务名称",
-    "加入处理队列",
-    { confirmButtonText: "确认", cancelButtonText: "取消" }
-  ).catch(() => ({ value: "" }));
-  if (!name?.trim()) return;
-};
 /* 裁剪并直接下载 */
 const cropToQueue = async () => {
   if (!selectedFile.value) return;
@@ -381,7 +348,7 @@ const cropToQueue = async () => {
       confirmButtonText: "确认",
       cancelButtonText: "取消",
       inputPlaceholder: "名称",
-    }
+    },
   ).catch(() => ({ value: "" }));
 
   if (!taskName || !taskName.trim()) {
@@ -397,7 +364,7 @@ const cropToQueue = async () => {
   const outPath: string = await window.electronAPI.ffmpeg.crop(
     inputPath,
     ss,
-    duration
+    duration,
   );
   // 读取并触发下载
   const ab = await window.electronAPI.readFile(outPath);
@@ -425,7 +392,7 @@ const cropAndDownload = async () => {
     const outPath: string = await window.electronAPI.ffmpeg.crop(
       inputPath,
       ss,
-      duration
+      duration,
     );
     // 读取并触发下载
     const ab = await window.electronAPI.readFile(outPath);
@@ -436,12 +403,12 @@ const cropAndDownload = async () => {
     const a = document.createElement("a");
     const ext = (selectedFile.value.name.split(".").pop() || "mp4").replace(
       /[^a-zA-Z0-9]/g,
-      ""
+      "",
     );
     a.href = url;
     a.download = `${selectedFile.value.name.replace(
       /\.[^.]+$/,
-      ""
+      "",
     )}_cut.${ext}`;
     document.body.appendChild(a);
     a.click();

@@ -2,14 +2,18 @@
   <div class="flex h-screen bg-gray-50">
     <!-- 主界面 -->
     <div class="flex-1 p-4">
-      <AutoTest
-        v-if="currentInstanceId"
-        :instanceId="currentInstanceId"
-        :initialStatus="getCurrentInstanceStatus()"
-        :key="currentInstanceId"
-        @status-update="updateInstanceStatus"
-      />
-      <div v-else class="flex items-center justify-center h-full text-gray-500">
+      <div v-for="instance in instances" :key="instance.id">
+        <AutoTest
+          v-show="instance.id === currentInstanceId"
+          :instanceId="instance.id"
+          :initialStatus="instance.status"
+          @status-update="(status) => updateInstanceStatus(instance.id, status)"
+        />
+      </div>
+      <div
+        v-if="!currentInstanceId"
+        class="flex items-center justify-center h-full text-gray-500"
+      >
         请选择或创建一个AutoTest实例
       </div>
     </div>
@@ -87,6 +91,8 @@
 import { ref, onMounted, onUnmounted } from "vue";
 import AutoTest from "./AutoTest.vue";
 
+defineOptions({ name: "MultiAutoTest" });
+
 interface Message {
   id: string;
   topic: string;
@@ -120,16 +126,22 @@ const instances = ref<Instance[]>([]);
 const currentInstanceId = ref<string | null>(null);
 let instanceCounter = 1;
 
+// 全局保存最新的 MQTT / 状态数据，用于新实例初始化
+const globalStatus = ref<InstanceStatus | null>(null);
+
 // 添加新实例
 const addInstance = () => {
   const newId = `instance-${instanceCounter++}`;
+
+  // 新实例默认使用当前全局状态（如果已有连接/配置，则继承）
+  const base = globalStatus.value;
   const defaultStatus: InstanceStatus = {
-    isConnected: false,
+    isConnected: base?.isConnected ?? false,
     currentTopic: "",
     currentScript: null,
-    messages: [],
-    devices: [],
-    scriptDatas: [],
+    messages: [], // 新实例消息从空开始
+    devices: base?.devices ? [...base.devices] : [],
+    scriptDatas: base?.scriptDatas ? [...base.scriptDatas] : [],
     currentScriptData: null,
     originalMacAddress: "",
     filteredDevices: [],
@@ -138,6 +150,7 @@ const addInstance = () => {
     currentIdx: 0,
     lastMessage: null,
   };
+
   instances.value.push({
     id: newId,
     status: defaultStatus,
@@ -164,22 +177,15 @@ const removeInstance = (id: string) => {
   }
 };
 
-// 获取当前实例状态
-const getCurrentInstanceStatus = () => {
-  const instance = instances.value.find(
-    (inst) => inst.id === currentInstanceId.value,
-  );
-  return instance ? instance.status : null;
-};
-
 // 更新实例状态
-const updateInstanceStatus = (status: InstanceStatus) => {
-  const instance = instances.value.find(
-    (inst) => inst.id === currentInstanceId.value,
-  );
+const updateInstanceStatus = (instanceId: string, status: InstanceStatus) => {
+  const instance = instances.value.find((inst) => inst.id === instanceId);
   if (instance) {
     instance.status = { ...instance.status, ...status };
   }
+
+  // 将最新状态记为全局基础，供新实例使用
+  globalStatus.value = { ...globalStatus.value, ...status };
 };
 
 onMounted(() => {

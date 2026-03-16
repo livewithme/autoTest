@@ -137,7 +137,7 @@ const scrollToBottom = async () => {
 const addMessage = (
   topic: string,
   content: string,
-  type: "sent" | "received"
+  type: "sent" | "received",
 ) => {
   messages.value.push({
     id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -155,9 +155,13 @@ const fetchDevices = async () => {
     const response = await window.electronAPI.fetch("/api/mqtt/latest");
     devices.value = response.data || [];
     addMessage("系统", `获取到 ${devices.value.length} 个设备`, "received");
-  } catch (error) {
+  } catch (error: any) {
     console.error("获取设备列表失败:", error);
-    addMessage("系统", `获取设备列表失败: ${error.message}`, "received");
+    addMessage(
+      "系统",
+      `获取设备列表失败: ${error?.message || error}`,
+      "received",
+    );
   }
 };
 
@@ -213,9 +217,9 @@ onMounted(() => {
 
     // 获取设备列表
     fetchDevices();
-  } catch (error) {
+  } catch (error: any) {
     console.error("初始化MQTT失败:", error);
-    addMessage("系统", `初始化失败: ${error.message}`, "received");
+    addMessage("系统", `初始化失败: ${error?.message || error}`, "received");
   }
 });
 </script>
