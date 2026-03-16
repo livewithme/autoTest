@@ -170,11 +170,22 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, nextTick } from "vue";
+import { ref, onMounted, nextTick, watch, defineProps } from "vue";
 import { Refresh } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ReplyAwaiter from "@/utils/ReplyAwaiter";
 import { getAllWatches } from "@/api/flow"; // 导入getAllWatches函数
+
+// 定义props和emits
+const props = defineProps<{
+  instanceId?: string;
+  initialStatus?: any;
+}>();
+
+const emit = defineEmits<{
+  "status-update": [status: any];
+}>();
+
 const PUB_TOPIC = ref("");
 const SUB_TOPIC = ref("");
 const COMMAND_DELAY_SECONDS = ref(5);
@@ -182,6 +193,7 @@ const COMMAND_EXECUTE_TIMEOUT = ref(60);
 const REPEAT_TIMES = ref(100);
 const QOS = ref(2);
 const base = import.meta.env.VITE_API_BASE;
+
 interface Device {
   model: string;
   solution: string;
@@ -200,15 +212,15 @@ interface Message {
 }
 
 // 新增：MAC地址替换相关变量
-const originalMacAddress = ref("");
-const filteredDevices = ref<any[]>([]);
+const originalMacAddress = ref(props.initialStatus?.originalMacAddress || "");
+const filteredDevices = ref<any[]>(props.initialStatus?.filteredDevices || []);
 
-const devices = ref<Device[]>([]);
-const scriptDatas = ref<any[]>([]);
-const currentTopic = ref("");
-const messageToSend = ref("");
-const isConnected = ref(false);
-const messages = ref<Message[]>([]);
+const devices = ref<Device[]>(props.initialStatus?.devices || []);
+const scriptDatas = ref<any[]>(props.initialStatus?.scriptDatas || []);
+const currentTopic = ref(props.initialStatus?.currentTopic || "");
+const messageToSend = ref(props.initialStatus?.messageToSend || "");
+const isConnected = ref(props.initialStatus?.isConnected || false);
+const messages = ref<Message[]>(props.initialStatus?.messages || []);
 const messagesContainer = ref<HTMLDivElement | null>(null);
 
 // 格式化时间
@@ -226,7 +238,9 @@ const scrollToBottom = async () => {
 
 // 添加新的 refs 和数据
 const fileInput = ref<HTMLInputElement | null>(null);
-const currentScript = ref<string | null>(null);
+const currentScript = ref<string | null>(
+  props.initialStatus?.currentScript || null,
+);
 // 触发文件选择对话框
 const triggerFileSelect = () => {
   if (fileInput.value) {
@@ -322,8 +336,8 @@ const handleFileSelect = (event: Event) => {
   }
 };
 const currentReplyAwaiter = ref<ReplyAwaiter | null>(null);
-const jsonData = ref<any>(null);
-const stateRunning = ref(false);
+const jsonData = ref<any>(props.initialStatus?.currentScriptData || null);
+const stateRunning = ref(props.initialStatus?.stateRunning || false);
 const stopExecutor = async () => {
   if (stateRunning.value) {
     stateRunning.value = false;
@@ -387,7 +401,11 @@ const getMessageClass = (message: Message) => {
 
   return baseClasses;
 };
-const currentIdx = ref(0);
+const currentIdx = ref(props.initialStatus?.currentIdx || 0);
+
+// MQTT初始化标志
+const mqttInitialized = ref(false);
+
 const executeScript = async () => {
   if (stateRunning.value) {
     return ElMessage.warning("脚本正在运行中");
@@ -511,7 +529,31 @@ const addMessage = (
     timestamp: new Date(),
   });
   scrollToBottom();
+
+  // 通知父组件更新实例状态
+  emitInstanceStatusUpdate();
 };
+
+// 通知父组件更新实例状态
+const emitInstanceStatusUpdate = () => {
+  const status = {
+    isConnected: isConnected.value,
+    currentTopic: currentTopic.value,
+    currentScript: currentScript.value,
+    messages: messages.value,
+    devices: devices.value,
+    scriptDatas: scriptDatas.value,
+    currentScriptData: jsonData.value,
+    originalMacAddress: originalMacAddress.value,
+    filteredDevices: filteredDevices.value,
+    messageToSend: messageToSend.value,
+    stateRunning: stateRunning.value,
+    currentIdx: currentIdx.value,
+    lastMessage: messages.value[messages.value.length - 1] || null,
+  };
+  emit("status-update", status);
+};
+
 // 获取设备列表
 const fetchScript = async () => {
   try {
@@ -587,86 +629,99 @@ onMounted(() => {
       }
     });
   }
-  try {
-    // 连接到 MQTT
-    window.electronAPI.mqtt
-      .connect()
-      .then(() => {
-        isConnected.value = true;
-        addMessage("系统", "MQTT 连接成功", "alert");
-      })
-      .catch((error) => {
-        console.error("MQTT连接失败:", error);
-        addMessage("系统", `MQTT 连接失败: ${error.message}`, "alert");
+  // 只在第一次初始化时设置MQTT
+  if (!mqttInitialized.value) {
+    mqttInitialized.value = true;
+    try {
+      // 连接到 MQTT
+      window.electronAPI.mqtt
+        .connect()
+        .then(() => {
+          isConnected.value = true;
+          addMessage("系统", "MQTT 连接成功", "alert");
+          emitInstanceStatusUpdate(); // 连接状态变化时更新父组件
+        })
+        .catch((error) => {
+          console.error("MQTT连接失败:", error);
+          addMessage("系统", `MQTT 连接失败: ${error.message}`, "alert");
+        });
+
+      // 监听消息
+      window.electronAPI.mqtt.onMessage((topic, message) => {
+        addMessage(topic, message, "received");
+        window.electronAPI.logger.mqttLog(
+          topic,
+          "info",
+          `[PUB][${currentIdx.value}][${topic}]:${message}`,
+        );
+        if (currentReplyAwaiter.value) {
+          const mes = JSON.parse(message);
+          console.log(
+            "Received message for ReplyAwaiter:",
+            mes,
+            currentReplyAwaiter.value.getEventCode(),
+            mes.event_code == currentReplyAwaiter.value.getEventCode(),
+          );
+          if (mes.event_code == currentReplyAwaiter.value.getEventCode()) {
+            currentReplyAwaiter.value.feed(mes);
+          } else {
+            window.electronAPI.logger.mqttLog(
+              topic,
+              "warn",
+              `[PUB][${currentIdx.value}][${topic}]:ignore ${message}`,
+            );
+          }
+        }
+
+        emitInstanceStatusUpdate(); // 消息状态变化时更新父组件
       });
 
-    // 监听消息
-    window.electronAPI.mqtt.onMessage((topic, message) => {
-      addMessage(topic, message, "received");
-      window.electronAPI.logger.mqttLog(
-        topic,
-        "info",
-        `[PUB][${currentIdx.value}][${topic}]:${message}`,
-      );
-      if (currentReplyAwaiter.value) {
-        const mes = JSON.parse(message);
-        console.log(
-          "Received message for ReplyAwaiter:",
-          mes,
-          currentReplyAwaiter.value.getEventCode(),
-          mes.event_code == currentReplyAwaiter.value.getEventCode(),
-        );
-        if (mes.event_code == currentReplyAwaiter.value.getEventCode()) {
-          currentReplyAwaiter.value.feed(mes);
-        } else {
-          window.electronAPI.logger.mqttLog(
-            topic,
-            "warn",
-            `[PUB][${currentIdx.value}][${topic}]:ignore ${message}`,
-          );
-        }
-      }
-    });
+      // 监听MQTT状态变化
+      window.electronAPI.mqtt.onStatus((status: any) => {
+        console.log("MQTT状态变化:", status);
+        let message = status.reason || status.error;
+        if (!message)
+          switch (status.state) {
+            case "connecting":
+              isConnected.value = false;
+              message = `正在连接到 ${status.host}:${status.port}...`;
+              break;
+            case "connected":
+              isConnected.value = true;
+              message = "MQTT 连接成功";
+              if (currentTopic.value) subscribeToTopic();
+              break;
+            case "disconnected":
+              isConnected.value = false;
+              message = "MQTT 连接已断开";
+              break;
+            case "offline":
+              isConnected.value = false;
+              message = "MQTT 离线";
+              break;
+            case "reconnecting":
+              message = "MQTT 正在重连...";
+              break;
+            case "error":
+              isConnected.value = false;
+              message = "MQTT 错误: " + status.error;
+              break;
+          }
+        addMessage("系统", message, "alert");
+        emitInstanceStatusUpdate(); // 状态变化时更新父组件
+      });
 
-    // 监听MQTT状态变化
-    window.electronAPI.mqtt.onStatus((status: any) => {
-      console.log("MQTT状态变化:", status);
-      let message = status.reason || status.error;
-      if (!message)
-        switch (status.state) {
-          case "connecting":
-            isConnected.value = false;
-            message = `正在连接到 ${status.host}:${status.port}...`;
-            break;
-          case "connected":
-            isConnected.value = true;
-            message = "MQTT 连接成功";
-            if (currentTopic.value) subscribeToTopic();
-            break;
-          case "disconnected":
-            isConnected.value = false;
-            message = "MQTT 连接已断开";
-            break;
-          case "offline":
-            isConnected.value = false;
-            message = "MQTT 离线";
-            break;
-          case "reconnecting":
-            message = "MQTT 正在重连...";
-            break;
-          case "error":
-            isConnected.value = false;
-            message = "MQTT 错误: " + status.error;
-            break;
-        }
-      addMessage("系统", message, "alert");
-    });
-
-    // 获取设备列表
-    fetchDevices();
-  } catch (error: any) {
-    console.error("初始化MQTT失败:", error);
-    addMessage("系统", `初始化失败: ${error.message}`, "alert");
+      // 获取设备列表
+      fetchDevices();
+    } catch (error: any) {
+      console.error("初始化MQTT失败:", error);
+      addMessage("系统", `初始化失败: ${error.message}`, "alert");
+    }
+  } else {
+    // 如果已经初始化，只需要订阅当前topic
+    if (currentTopic.value) {
+      subscribeToTopic();
+    }
   }
 });
 </script>

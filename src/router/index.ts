@@ -12,7 +12,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/",
     name: "自动化测试",
-    component: () => import("@/views/AutoTest.vue"),
+    component: () => import("@/views/MultiAutoTest.vue"),
     meta: { title: "自动化测试" },
   },
   {
